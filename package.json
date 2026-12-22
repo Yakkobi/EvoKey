@@ -1,10 +1,11 @@
 {
 	"name": "evokey",
-	"version": "0.0.1",
-	"description": "A minimal application for storing and evoking keyboard shortcuts.",
+	"version": "1.0.0",
+	"description": "A simple Windows app for macros: press one shortcut, and EvoKey types text, opens apps, presses keys and more.",
 	"scripts": {
 		"start": "electrobun dev",
-		"dev": "electrobun dev --watch"
+		"dev": "electrobun dev --watch",
+		"build:installer": "electrobun build --env=dev && bun scripts/build-installer.ts"
 	},
 	"dependencies": {
 		"electrobun": "1.18.1"

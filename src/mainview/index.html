@@ -4,32 +4,177 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>EvoKey</title>
+    <script src="look-start.js"></script>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
     <header>
-      <img src="assets/evokey-logo.png" alt="EvoKey" class="logo" />
+      <img src="Assets/evokey-logo.png" alt="EvoKey" class="logo" />
     </header>
 
     <main id="mainMenu" class="visible">
-      <p id="keyComboDisplay">Ctrl + Alt + :]</p>
+      <p id="keyComboDisplay" class="combo">
+        <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>:]</kbd>
+      </p>
+      <p id="macroStatus" class="hint"></p>
+      <div id="trayTip" class="tip" hidden>
+        <p>
+          When you close this window, EvoKey keeps running in the system tray,
+          so your macros keep working. Its icon may be under the ^ arrow next
+          to the clock.
+        </p>
+        <button id="trayTipButton" type="button" class="small">Got it</button>
+      </div>
+      <button id="newMacroButton" class="primary">New Macro</button>
       <button id="macrosButton">Macros</button>
       <button id="settingsButton">Settings</button>
-      <button id="importButton">Import</button>
-      <button id="exportButton">Export</button>
+      <div class="buttonRow">
+        <button id="importButton">Import macros</button>
+        <button id="exportButton">Export macros</button>
+      </div>
+      <input id="importFile" type="file" accept=".json" hidden />
     </main>
 
     <main id="macrosMenu" class="visible hidden">
-      <h2>Your Macros</h2>
       <button class="mainMenuButton" data-target="mainMenu">Main Menu</button>
+      <h2>Your Macros</h2>
+      <p id="pausedHint" class="hint warning" hidden>
+        Macros are paused. Turn them on in Settings.
+      </p>
       <ul id="macroList"></ul>
+      <p id="stopHint" class="hint" hidden>
+        To stop a macro while it runs, press its shortcut again.
+      </p>
+      <div id="emptyList" class="empty" hidden>
+        <p>No macros yet.</p>
+        <p class="hint">
+          Press one shortcut, and EvoKey does the rest in any app: type text,
+          open apps and websites, press keys, control music and more.
+        </p>
+      </div>
+      <button id="addMacroButton" class="primary">New Macro</button>
     </main>
 
     <main id="settingsMenu" class="visible hidden">
-      <h2>Settings</h2>
       <button class="mainMenuButton" data-target="mainMenu">Main Menu</button>
+      <h2>Settings</h2>
+      <label class="setting">
+        <span>
+          Macros on
+          <small>Turn this off to pause every macro for a while.</small>
+        </span>
+        <input id="macrosOnSetting" type="checkbox" class="switch" />
+      </label>
+      <label class="setting">
+        <span>
+          Keep running when closed
+          <small>
+            Your macros keep working. Open EvoKey again from the Start menu or
+            its icon in the system tray, which may be under the ^ arrow.
+          </small>
+        </span>
+        <input id="keepRunningSetting" type="checkbox" class="switch" />
+      </label>
+      <label class="setting">
+        <span>
+          Start with Windows
+          <small>EvoKey starts quietly when you sign in.</small>
+        </span>
+        <input id="startWithWindowsSetting" type="checkbox" class="switch" />
+      </label>
+      <div class="setting">
+        <span>
+          Export folder
+          <small id="exportFolderText"></small>
+          <button id="resetExportFolder" type="button" class="linkButton" hidden>
+            Use Downloads again
+          </button>
+        </span>
+        <button id="exportFolderButton" type="button" class="small">Change</button>
+      </div>
+      <div class="setting">
+        <span>
+          Backups
+          <small>
+            EvoKey keeps a copy of your macros from each of the last 10 days you
+            changed them. To get some back, use Import macros with a copy.
+          </small>
+        </span>
+        <button id="backupsButton" type="button" class="small">Open</button>
+      </div>
+      <h3 class="settingsHeading">Look</h3>
+      <div class="setting stacked">
+        <span>Theme</span>
+        <div id="themeChoices" class="chips" role="group" aria-label="Theme"></div>
+      </div>
+      <div class="setting stacked">
+        <span>Color</span>
+        <div id="colorChoices" class="swatches" role="group" aria-label="Color">
+          <label class="swatch customSwatch" title="Any color you like">
+            <input id="customColor" type="color" aria-label="Any color you like" />
+          </label>
+        </div>
+      </div>
+      <div class="setting">
+        <span>
+          Size
+          <small>Or hold Ctrl and turn the mouse wheel.</small>
+        </span>
+        <div class="sizeControl">
+          <button id="zoomOutButton" type="button" class="small" aria-label="Smaller">−</button>
+          <button id="zoomResetButton" type="button" class="small sizeValue" title="Back to 100%"></button>
+          <button id="zoomInButton" type="button" class="small" aria-label="Bigger">+</button>
+        </div>
+      </div>
+      <p id="version" class="hint"></p>
     </main>
 
-    <script src="script.js"></script>
+    <dialog id="macroDialog" aria-labelledby="macroDialogTitle">
+      <form id="macroForm" novalidate>
+        <h2 id="macroDialogTitle" class="dialogTitle">New Macro</h2>
+
+        <div id="dialogBody" class="dialogBody">
+          <label class="fieldLabel" for="macroName">Name</label>
+          <input
+            id="macroName"
+            type="text"
+            maxlength="40"
+            placeholder="Email signature"
+            autocomplete="off"
+            spellcheck="false"
+          />
+
+          <div id="triggerPicker" class="keyPicker"></div>
+
+          <div class="stepsSection">
+            <span class="fieldLabel">EvoKey will</span>
+            <ol id="stepList"></ol>
+            <div id="stepPicker"></div>
+            <button id="addStepButton" type="button" class="addStep">
+              Add a step
+            </button>
+          </div>
+        </div>
+
+        <div class="dialogFooter">
+          <p id="macroError" class="error" role="alert"></p>
+          <div class="buttonRow">
+            <button id="cancelMacroButton" type="button">Cancel</button>
+            <button type="submit" class="primary">Save</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="waitDialog" class="waitDialog">
+      <p>Finish in the window that just opened.</p>
+    </dialog>
+
+    <div id="toast" role="status" hidden>
+      <span id="toastText"></span>
+      <button id="toastButton" hidden>Undo</button>
+    </div>
+
+    <script type="module" src="script.js"></script>
   </body>
 </html>

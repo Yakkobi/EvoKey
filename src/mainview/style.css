@@ -1,22 +1,86 @@
+:root {
+  /* The default look. A theme in Settings replaces these (see theme.js). */
+  --accent: #c724ff;
+  --accent-soft: rgba(199, 36, 255, 0.5);
+  --accent-faint: rgba(199, 36, 255, 0.14);
+  --accent-line: rgba(199, 36, 255, 0.35);
+  --accent-divider: rgba(199, 36, 255, 0.18);
+  --accent-strong: #8a12b5;
+  --accent-hover: #9c1acb;
+  --accent-switch: #a81bd9;
+  --accent-text: #e0a6ff;
+  --accent-tint: #ecc6ff;
+  --on-accent: white;
+  --bg: black;
+  --text: white;
+  --panel: #120d16;
+  --card: #0b080e;
+  --field: black;
+  --button: #1a1a1a;
+  --muted: #b3a8bb;
+  --placeholder: #8b8092;
+  --toast: #241a2b;
+  --switch-off: #3a333f;
+  --scrollbar: #4b3358;
+  --kbd-top: #2b2331;
+  --kbd-bottom: #18131c;
+  --steps-text: #ddd3e4;
+  --backdrop: rgba(0, 0, 0, 0.7);
+  --focus: white;
+  --warning: #ffc46b;
+  --error: #ff8095;
+  --logo-filter: none;
+  --logo-backdrop: transparent;
+  --zoom: 1;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+  scrollbar-color: var(--scrollbar) transparent;
+  scrollbar-width: thin;
+}
+
 body {
-  background-color: black;
-  color: white;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  max-width: 440px;
+  /* Lengths in a zoomed page grow with it, so window-sized ones are divided back. */
+  min-height: calc(100vh / var(--zoom));
+  margin: 0 auto;
+  padding: 24px;
+  user-select: none;
 }
 
 header {
   display: flex;
   justify-content: center;
   align-items: center;
+  margin-top: 12px;
+  /* The logo's lettering is white, so the light theme puts it on a dark card. */
+  padding: 0 12px;
+  background-color: var(--logo-backdrop);
+  border-radius: 16px;
 }
 
 .logo {
-  height: 95px;
+  height: 120px;
   width: auto;
   display: block;
+  filter: var(--logo-filter);
 }
 
-#mainMenu {
-  margin-top: 4px;
+h2 {
+  font-size: 1.35rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+p {
+  margin: 0;
 }
 
 .visible {
@@ -26,30 +90,1042 @@ header {
   gap: 16px;
 }
 
-.hidden {
-  display: none;
+#mainMenu {
+  margin-top: 16px;
+}
+
+#mainMenu > button,
+#mainMenu > .buttonRow {
+  width: 270px;
+}
+
+.hidden,
+[hidden] {
+  display: none !important;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.warning {
+  color: var(--warning);
+}
+
+.error {
+  color: var(--error);
+}
+
+button,
+select,
+textarea,
+input[type="text"],
+input[type="number"] {
+  background-color: var(--button);
+  color: var(--text);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  font: inherit;
 }
 
 button {
-  background-color: #1a1a1a;
-  color: white;
-  border: 1px solid #c724ff;
-  border-radius: 6px;
   padding: 10px 24px;
-  width: 160px;
-  font-size: 0.9rem;
   cursor: pointer;
   box-shadow:
-    0 0 6px #c724ff,
-    0 0 px rgba(199, 36, 255, 0.5);
+    0 0 6px var(--accent-soft),
+    0 0 14px var(--accent-faint);
   transition:
     box-shadow 0.2s ease,
+    background-color 0.2s ease,
     transform 0.2s ease;
 }
 
 button:hover {
   box-shadow:
-    0 0 10px #c724ff,
-    0 0 24px rgba(199, 36, 255, 0.8);
+    0 0 10px var(--accent),
+    0 0 24px var(--accent-soft);
   transform: translateY(-1px);
+}
+
+button:active {
+  transform: translateY(1px);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.primary {
+  background-color: var(--accent-strong);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.primary:hover {
+  background-color: var(--accent-hover);
+}
+
+.small {
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  border-color: var(--accent-line);
+  box-shadow: none;
+}
+
+.small:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 8px var(--accent-soft);
+}
+
+.buttonRow {
+  display: flex;
+  gap: 12px;
+}
+
+.buttonRow > button {
+  flex: 1;
+  padding-inline: 12px;
+}
+
+.mainMenuButton {
+  align-self: flex-start;
+  padding: 6px 14px 6px 10px;
+  border-color: var(--accent-line);
+  box-shadow: none;
+}
+
+.mainMenuButton::before {
+  content: "‹ ";
+}
+
+kbd {
+  display: inline-block;
+  min-width: 1.9em;
+  padding: 2px 7px 3px;
+  background: linear-gradient(var(--kbd-top), var(--kbd-bottom));
+  border: 1px solid var(--accent-line);
+  border-bottom-width: 3px;
+  border-radius: 6px;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.combo {
+  color: var(--muted);
+  line-height: 2;
+}
+
+#keyComboDisplay {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  align-content: center;
+  gap: 4px 8px;
+  width: 100%;
+  min-height: 84px;
+  padding: 14px;
+  background-color: var(--panel);
+  border: 1px solid var(--accent-line);
+  border-radius: 10px;
+  box-shadow: inset 0 0 24px var(--accent-faint);
+  font-size: 1.15rem;
+}
+
+#macroList {
+  list-style: none;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.macro {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  background-color: var(--panel);
+  border: 1px solid var(--accent-line);
+  border-radius: 10px;
+}
+
+.macroTop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.macroName {
+  flex: 1;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.macroActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.macroActions .switch {
+  margin-right: 8px;
+}
+
+.macro.off .macroName,
+.macro.off .macroTrigger,
+.macro.off .macroSteps {
+  opacity: 0.55;
+}
+
+.offTag {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border: 1px solid var(--accent-line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: 2px;
+}
+
+.macroTrigger {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  font-size: 0.82rem;
+}
+
+.label {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.macroSteps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--accent-divider);
+  list-style: none;
+  color: var(--steps-text);
+  font-size: 0.84rem;
+}
+
+.macroSteps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.macroSteps li > span {
+  overflow-wrap: anywhere;
+}
+
+.macroSteps .combo {
+  line-height: 1.7;
+}
+
+.macroSteps kbd {
+  padding: 0 6px 1px;
+  font-size: 0.78rem;
+}
+
+.moreSteps {
+  padding-left: 24px;
+  color: var(--muted);
+}
+
+.macro .hint {
+  text-align: left;
+}
+
+.icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.stepIcon {
+  color: var(--accent);
+}
+
+.macroSteps .stepIcon {
+  width: 16px;
+  height: 16px;
+}
+
+/* Edit is a soft pill and Delete a bare icon, so neither looks like a key cap. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 13px 5px 10px;
+  background-color: var(--accent-faint);
+  border-color: transparent;
+  border-radius: 999px;
+  box-shadow: none;
+  color: var(--accent-tint);
+  font-size: 0.8rem;
+}
+
+.pill:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 8px var(--accent-soft);
+}
+
+.pill .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.iconButton {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  box-shadow: none;
+  color: var(--muted);
+}
+
+.iconButton:hover {
+  background-color: var(--accent-faint);
+  box-shadow: none;
+  color: var(--text);
+  transform: none;
+}
+
+.iconButton.danger:hover {
+  background-color: rgba(255, 128, 149, 0.14);
+  color: var(--error);
+}
+
+.iconButton:disabled {
+  background: transparent;
+  color: var(--muted);
+  cursor: default;
+  opacity: 0.3;
+}
+
+.empty {
+  display: grid;
+  gap: 6px;
+  padding: 28px 24px;
+  border: 1px dashed var(--accent-line);
+  border-radius: 10px;
+  text-align: center;
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 12px 14px;
+  background-color: var(--panel);
+  border: 1px solid var(--accent-line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.setting small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+div.setting {
+  cursor: default;
+}
+
+.setting .linkButton {
+  margin-top: 4px;
+  font-size: 0.8rem;
+}
+
+.switch {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 42px;
+  height: 24px;
+  margin: 0;
+  background-color: var(--switch-off);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.switch::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  background-color: white;
+  border-radius: 50%;
+  transition: transform 0.2s ease;
+}
+
+.switch:checked {
+  background-color: var(--accent-switch);
+  box-shadow: 0 0 10px var(--accent-soft);
+}
+
+.switch:checked::before {
+  transform: translateX(18px);
+}
+
+dialog {
+  width: min(440px, calc((100vw - 24px) / var(--zoom)));
+  height: calc((100vh - 24px) / var(--zoom));
+  max-height: none;
+  padding: 0;
+  background-color: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  box-shadow: 0 0 32px var(--accent-soft);
+}
+
+dialog::backdrop {
+  background-color: var(--backdrop);
+}
+
+.waitDialog {
+  width: fit-content;
+  height: fit-content;
+  padding: 16px 22px;
+  color: var(--muted);
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#macroForm {
+  gap: 0;
+  height: 100%;
+}
+
+.dialogTitle {
+  padding: 18px 22px 8px;
+}
+
+.dialogBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  padding: 6px 22px 18px;
+}
+
+.dialogFooter {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 22px 18px;
+  border-top: 1px solid var(--accent-line);
+}
+
+.stepsSection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+#stepList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stepCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px 12px;
+  background-color: var(--card);
+  border: 1px solid var(--accent-line);
+  border-radius: 10px;
+}
+
+.stepCard.invalid {
+  border-color: var(--error);
+}
+
+.stepHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stepNumber {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  background-color: var(--accent-faint);
+  border-radius: 50%;
+  color: var(--accent-tint);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.stepTitle {
+  flex: 1;
+}
+
+.stepTools {
+  display: flex;
+  gap: 2px;
+  margin: -4px -6px -4px 0;
+}
+
+.stepFields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stepFields select {
+  flex: none;
+  width: 100%;
+  padding: 7px 10px;
+}
+
+.stepFields .insertMenu {
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px 8px;
+  color: var(--muted);
+}
+
+.moreFields {
+  margin-top: 8px;
+}
+
+.subLabel {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.fieldHint.warning {
+  color: var(--warning);
+}
+
+.stepError {
+  font-size: 0.82rem;
+}
+
+.fieldHint {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  padding: 5px 12px;
+  background: transparent;
+  border-color: var(--accent-line);
+  border-radius: 999px;
+  box-shadow: none;
+  font-size: 0.8rem;
+}
+
+.tip {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 14px;
+  background-color: var(--panel);
+  border: 1px solid var(--accent-line);
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: left;
+}
+
+.tip p {
+  margin: 0;
+}
+
+.tip button {
+  flex-shrink: 0;
+}
+
+.settingsHeading {
+  align-self: flex-start;
+  margin: 12px 0 -4px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Theme and Color put their choices under the name, so they fit in a narrow window. */
+.setting.stacked {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: default;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.swatch {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  box-shadow: none;
+  outline-offset: 2px;
+}
+
+.swatch:hover {
+  transform: scale(1.1);
+}
+
+.swatch[aria-pressed="true"] {
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px var(--panel), 0 0 10px var(--accent-soft);
+}
+
+/* Shows a rainbow until a color of your own is chosen. */
+.customSwatch {
+  overflow: hidden;
+  background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
+  cursor: pointer;
+}
+
+.customSwatch.chosen {
+  background: var(--accent);
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px var(--panel), 0 0 10px var(--accent-soft);
+}
+
+.customSwatch input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.customSwatch:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+}
+
+.sizeControl {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.sizeControl button {
+  min-width: 34px;
+}
+
+.sizeValue {
+  min-width: 64px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Date buttons show the format under the example. */
+.chip:has(small) {
+  padding: 5px 12px 6px;
+  border-radius: 10px;
+  line-height: 1.25;
+}
+
+.chip small {
+  display: block;
+  opacity: 0.7;
+  font-size: 0.7rem;
+}
+
+.chip:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 8px var(--accent-soft);
+  transform: none;
+}
+
+.chip[aria-pressed="true"] {
+  background-color: var(--accent-strong);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+textarea {
+  width: 100%;
+  min-height: 88px;
+  padding: 9px 12px;
+  resize: vertical;
+  line-height: 1.4;
+  user-select: text;
+}
+
+.inlineField {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+input[type="number"] {
+  width: 90px;
+  padding: 7px 10px;
+  user-select: text;
+}
+
+.code {
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 0.82rem;
+}
+
+.chosenRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 12px;
+  border: 1px dashed var(--accent-line);
+  border-radius: 8px;
+}
+
+.chosenName {
+  flex: 1;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.chosenName.placeholder {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.appPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.appList {
+  max-height: 220px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  background-color: var(--field);
+  border: 1px solid var(--accent-line);
+  border-radius: 8px;
+  list-style: none;
+}
+
+.appChoice {
+  width: 100%;
+  padding: 7px 10px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  box-shadow: none;
+  text-align: left;
+}
+
+.appChoice:hover {
+  background-color: var(--accent-faint);
+  box-shadow: none;
+  transform: none;
+}
+
+.linkButton {
+  align-self: flex-start;
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: var(--accent-text);
+  font-size: 0.82rem;
+  text-decoration: underline;
+}
+
+.linkButton:hover {
+  box-shadow: none;
+  color: var(--text);
+  transform: none;
+}
+
+.addStep {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px;
+  background: transparent;
+  border: 1px dashed var(--accent-line);
+  box-shadow: none;
+  color: var(--accent-text);
+}
+
+.addStep::before {
+  content: "+";
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.addStep:hover {
+  border-color: var(--accent);
+  border-style: solid;
+  box-shadow: 0 0 10px var(--accent-soft);
+  transform: none;
+}
+
+.stepPicker {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px;
+  background-color: var(--card);
+  border: 1px solid var(--accent-line);
+  border-radius: 10px;
+}
+
+.pickerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pickerGroup h3 {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.pickerGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.pickerChoice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px;
+  background-color: var(--panel);
+  border-color: var(--accent-line);
+  box-shadow: none;
+  text-align: left;
+}
+
+.pickerChoice:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 10px var(--accent-soft);
+}
+
+.pickerIcon {
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  color: var(--accent);
+}
+
+.pickerText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pickerText strong {
+  font-size: 0.85rem;
+}
+
+.pickerText small {
+  color: var(--muted);
+  font-size: 0.74rem;
+  line-height: 1.3;
+}
+
+.fieldLabel {
+  font-weight: 600;
+}
+
+input[type="text"] {
+  width: 100%;
+  padding: 9px 12px;
+  user-select: text;
+}
+
+input::placeholder {
+  color: var(--placeholder);
+}
+
+.keyPicker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.recordButton {
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  background-color: var(--field);
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.recordButton:hover {
+  transform: none;
+}
+
+.recordButton.recording {
+  color: var(--text);
+  border-style: solid;
+  animation: pulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  from {
+    box-shadow: 0 0 4px var(--accent-soft);
+  }
+  to {
+    box-shadow: 0 0 16px var(--accent);
+  }
+}
+
+summary {
+  width: fit-content;
+  color: var(--muted);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.keyChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.toggle[aria-pressed="true"] {
+  background-color: var(--accent-strong);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+select {
+  flex: 1;
+  min-width: 100px;
+  padding: 4px 8px;
+  border-color: var(--accent-line);
+  font-size: 0.8rem;
+}
+
+#macroError {
+  font-size: 0.85rem;
+}
+
+#macroError:empty {
+  display: none;
+}
+
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: calc((100vw - 32px) / var(--zoom));
+  padding: 10px 16px;
+  background-color: var(--toast);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  box-shadow: 0 0 18px var(--accent-soft);
+}
+
+#toast.error {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+#toastText {
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.askForm {
+  gap: 16px;
+}
+
+.askForm h2 {
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+
+.askFields,
+.askFields label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.askFields {
+  gap: 14px;
 }
