@@ -1,5 +1,5 @@
 import { comboText } from "../shared/keys.js";
-import { describeStep } from "../shared/steps.js";
+import { describeStep, needsCare } from "../shared/steps.js";
 import { backend } from "./backend.js";
 import { renderCombo } from "./combo.js";
 import { h } from "./dom.js";
@@ -12,6 +12,13 @@ const macroList = document.getElementById("macroList");
 const emptyList = document.getElementById("emptyList");
 const pausedHint = document.getElementById("pausedHint");
 const stopHint = document.getElementById("stopHint");
+const importedTip = document.getElementById("importedTip");
+const importedText = document.getElementById("importedText");
+const turnOnImportedButton = document.getElementById("turnOnImportedButton");
+
+turnOnImportedButton.addEventListener("click", async () =>
+  showResult(await safely(() => backend.turnOnImported())),
+);
 
 function createCombo(names) {
   const combo = h("span", { className: "combo" });
@@ -45,8 +52,9 @@ function describe(step) {
   return h("span", {}, "Presses ", createCombo(step.keys));
 }
 
-function createSteps(steps) {
-  const shown = steps.length > STEPS_SHOWN + 1 ? steps.slice(0, STEPS_SHOWN) : steps;
+// An imported macro shows every step, so none can go unnoticed.
+function createSteps(steps, showAll) {
+  const shown = !showAll && steps.length > STEPS_SHOWN + 1 ? steps.slice(0, STEPS_SHOWN) : steps;
   const hidden = steps.length - shown.length;
   return h(
     "ol",
@@ -110,7 +118,13 @@ function createItem(macro) {
       h("span", { className: "label", text: "Shortcut" }),
       createCombo(macro.trigger),
     ),
-    createSteps(macro.steps),
+    createSteps(macro.steps, macro.needsCheck),
+    macro.needsCheck &&
+      macro.steps.some(needsCare) &&
+      h("p", {
+        className: "hint warning",
+        text: "This one can open programs or send text to a website. Press Edit to see each step in full.",
+      }),
     macro.problem && h("p", { className: "hint warning", text: macro.problem }),
     macro.shortcutTaken &&
       h("p", {
@@ -129,5 +143,12 @@ export function renderMacros({ macros, settings }) {
   macroList.hidden = macros.length === 0;
   emptyList.hidden = macros.length > 0;
   stopHint.hidden = macros.length === 0;
+  const imported = macros.filter((macro) => macro.needsCheck).length;
+  importedTip.hidden = imported === 0;
+  importedText.textContent =
+    imported === 1
+      ? "1 imported macro is off. Look at its steps, and only turn it on if you trust where it came from."
+      : `${imported} imported macros are off. Look at their steps, and only turn them on if you trust where they came from.`;
+  turnOnImportedButton.textContent = imported === 1 ? "Turn it on" : "Turn all on";
   pausedHint.hidden = !settings.paused || macros.length === 0;
 }

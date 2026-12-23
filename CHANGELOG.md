@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.1 (December 22, 2026)
+
+Safety improvements.
+
+- **Every imported macro arrives turned off,** not only the ones that run scripts or programs. Its card shows all of
+  its steps, and one button turns them all on once you've checked them.
+- The connection between EvoKey's window and the rest of the app only accepts this PC. Other devices on your network
+  and websites can't reach it.
+- The README and FAQ explain why passwords don't belong in a macro.
+
 ## 1.0.0 (December 22, 2026)
 
 First full release.

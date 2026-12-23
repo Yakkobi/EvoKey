@@ -76,8 +76,16 @@ export function previewBackend(onStateChanged) {
     keepDraft: async () => {},
     getDraft: async () => null,
     async setMacroEnabled({ id, enabled }) {
-      state.macros = state.macros.map((macro) => (macro.id === id ? { ...macro, enabled } : macro));
+      state.macros = state.macros.map((macro) =>
+        macro.id === id ? { ...macro, enabled, needsCheck: false } : macro,
+      );
       return finish();
+    },
+    async turnOnImported() {
+      state.macros = state.macros.map((macro) =>
+        macro.needsCheck ? { ...macro, enabled: true, needsCheck: false } : macro,
+      );
+      return finish("Your imported macros are on.");
     },
     async saveMacro({ macro }) {
       const old = state.macros.find(({ id }) => id === macro.id);

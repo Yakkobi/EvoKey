@@ -52,7 +52,9 @@ importFile.addEventListener("change", async () => {
   if (!file) return;
   const text = await file.text();
   importFile.value = "";
-  showResult(await safely(() => backend.importMacros({ text })));
+  const result = await safely(() => backend.importMacros({ text }));
+  if (result.state?.macros.some((macro) => macro.needsCheck)) changeVisibility("macrosMenu");
+  showResult(result);
 });
 
 document

@@ -4,7 +4,7 @@ export default {
 	app: {
 		name: "EvoKey",
 		identifier: "evokey.app",
-		version: "1.0.0",
+		version: "1.0.1",
 	},
 	runtime: {
 		exitOnLastWindowClosed: false,

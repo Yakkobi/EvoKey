@@ -12,7 +12,6 @@ import { homedir } from "node:os";
 import { basename, dirname } from "node:path";
 import { comboText } from "../shared/keys.js";
 import { cleanZoom, DEFAULT_COLOR, isColor, MAX_ZOOM, MIN_ZOOM, themeNames } from "../shared/look.js";
-import { needsCare } from "../shared/steps.js";
 import type { AppRPC, AppState, Draft, Macro, Result, Settings, Step } from "../shared/types";
 import {
 	claimSingleInstance,
@@ -200,6 +199,7 @@ function saveMacro(data: unknown) {
 
 	// Turning a macro on or off is done in the list, not in the pop-up.
 	macro.enabled = old?.enabled ?? true;
+	if (old?.needsCheck) macro.needsCheck = true;
 	problems.delete(macro.id);
 	setMacros(old ? macros.map((other) => (other.id === macro.id ? macro : other)) : [...macros, macro]);
 	if (!macro.enabled) return "Saved. It's turned off, so turn it on in the list to use it.";
@@ -208,7 +208,12 @@ function saveMacro(data: unknown) {
 
 function setMacroEnabled(id: string, enabled: boolean) {
 	if (!macros.some((macro) => macro.id === id)) throw new Error("That macro isn't there anymore.");
-	setMacros(macros.map((macro) => (macro.id === id ? { ...macro, enabled } : macro)));
+	setMacros(macros.map((macro) => (macro.id === id ? { ...macro, enabled, needsCheck: undefined } : macro)));
+}
+
+function turnOnImported() {
+	setMacros(macros.map((macro) => (macro.needsCheck ? { ...macro, enabled: true, needsCheck: undefined } : macro)));
+	return "Your imported macros are on.";
 }
 
 function deleteMacro(id: string) {
@@ -247,15 +252,16 @@ function importMacros(text: string) {
 	const newIds = new Map<string, string>();
 	for (const macro of found) {
 		const duplicate = merged.find(({ trigger }) => isSameCombo(trigger, macro.trigger));
-		// Shared macros that can start programs arrive turned off, so they can be checked first.
-		const enabled = macro.enabled && !macro.steps.some(needsCare);
 		if (duplicate) {
 			if (duplicate.name === macro.name) newIds.set(macro.id, duplicate.id);
 			continue;
 		}
 		const id = crypto.randomUUID();
 		newIds.set(macro.id, id);
-		merged.push({ ...macro, id, enabled });
+		// Any step can be misused in a macro from someone else, even plain key presses and
+		// text, so every imported macro arrives turned off until the user has checked it.
+		const needsCheck = macro.enabled || macro.needsCheck === true;
+		merged.push({ ...macro, id, enabled: false, needsCheck });
 	}
 	const newMacros = merged
 		.slice(macros.length)
@@ -269,15 +275,9 @@ function importMacros(text: string) {
 	if (problems.length === 1) messages.push(`Skipped 1 that EvoKey couldn't use. ${problems[0]}`);
 	else if (problems.length > 1)
 		messages.push(`Skipped ${problems.length} that EvoKey couldn't use. The first: ${problems[0]}`);
-	const careful = newMacros.filter(({ steps }) => steps.some(needsCare));
-	if (careful.length === 1)
-		messages.push(
-			`"${careful[0]!.name}" can run programs or send text to a website, so it's turned off. Check it in Macros, and only turn it on if you trust where it came from.`,
-		);
-	else if (careful.length > 1)
-		messages.push(
-			`${careful.length} of them can run programs or send text to a website, so they're turned off. Check them in Macros, and only turn them on if you trust where they came from.`,
-		);
+	const off = newMacros.filter(({ needsCheck }) => needsCheck).length;
+	if (off > 0)
+		messages.push(off === 1 ? "It's turned off until you've checked it." : "They're turned off until you've checked them.");
 	return messages.join(" ");
 }
 
@@ -460,6 +460,7 @@ function createWindow() {
 				saveMacro: ({ macro }) => attempt(() => saveMacro(macro)),
 				deleteMacro: ({ id }) => attempt(() => deleteMacro(id)),
 				undoDelete: () => attempt(undoDelete),
+				turnOnImported: () => attempt(turnOnImported),
 				setMacroEnabled: ({ id, enabled }) => attempt(() => setMacroEnabled(id, enabled === true)),
 				keepDraft: ({ draft: changed }) => keepDraft(changed),
 				getDraft: (): Draft | null => draft,

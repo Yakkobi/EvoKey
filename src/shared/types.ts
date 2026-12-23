@@ -30,6 +30,8 @@ export type Macro = {
 	steps: Step[];
 	// A macro that's turned off keeps its shortcut but doesn't use it.
 	enabled: boolean;
+	// Imported, and not turned on since. It arrives turned off, so it can be checked first.
+	needsCheck?: boolean;
 };
 
 // What's in the macro pop-up but not saved yet. Steps may still be unfinished.
@@ -86,6 +88,7 @@ export type AppRPC = {
 			saveMacro: { params: { macro: unknown }; response: Result };
 			deleteMacro: { params: { id: string }; response: Result };
 			undoDelete: { params: undefined; response: Result };
+			turnOnImported: { params: undefined; response: Result };
 			setMacroEnabled: { params: { id: string; enabled: boolean }; response: Result };
 			keepDraft: { params: { draft: Draft | null }; response: void };
 			getDraft: { params: undefined; response: Draft | null };

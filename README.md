@@ -22,7 +22,7 @@ Most macro tools are made for power users. AutoHotkey has you write scripts, and
 
 - <picture><source media="(prefers-color-scheme: light)" srcset="docs/images/why/no-code-needed-light.png"><img src="docs/images/why/no-code-needed.png" height="24" align="absmiddle" alt="No code needed"></picture>: Pick steps from a list, like "Type text" or "Open an app", fill them in and click Save.
 - <picture><source media="(prefers-color-scheme: light)" srcset="docs/images/why/powerful-light.png"><img src="docs/images/why/powerful.png" height="24" align="absmiddle" alt="Powerful"></picture>: **51 ready-made actions** to pick from. One shortcut can paste an email template, change selected text to UPPERCASE, open your apps and websites, skip a song or lock the PC. Need something that isn't on the list? **Make it yourself** with a Command Prompt or PowerShell command, or add your own script files and use them as macros.
-- <picture><source media="(prefers-color-scheme: light)" srcset="docs/images/why/safe-to-share-light.png"><img src="docs/images/why/safe-to-share.png" height="24" align="absmiddle" alt="Safe to share"></picture>: Imported macros that can run a program or send your text to a website arrive **turned off**, so you can check them first.
+- <picture><source media="(prefers-color-scheme: light)" srcset="docs/images/why/safe-to-share-light.png"><img src="docs/images/why/safe-to-share.png" height="24" align="absmiddle" alt="Safe to share"></picture>: Every macro you import arrives **turned off** and shows all of its steps, so you can check it before it can do anything.
 - <picture><source media="(prefers-color-scheme: light)" srcset="docs/images/why/clipboard-friendly-light.png"><img src="docs/images/why/clipboard-friendly.png" height="24" align="absmiddle" alt="Clipboard-friendly"></picture>: After pasting a snippet, EvoKey puts back whatever you had copied and keeps the snippet out of Windows' clipboard history.
 - <picture><source media="(prefers-color-scheme: light)" srcset="docs/images/why/always-in-control-light.png"><img src="docs/images/why/always-in-control.png" height="24" align="absmiddle" alt="Always in control"></picture>: Press a macro's shortcut again to stop it. If a step can't do its job, the macro stops there and says why.
 - <picture><source media="(prefers-color-scheme: light)" srcset="docs/images/why/private-by-design-light.png"><img src="docs/images/why/private-by-design.png" height="24" align="absmiddle" alt="Private by design"></picture>: Your macros are in a file on your own computer, with backups of the last 10 days you changed them. **No ads and no tracking.**
@@ -121,7 +121,7 @@ If a key combination can't be recorded because another app reacts to it first, u
 
 **Run a script** and **Run a command** are for people who know scripting, and can do nearly anything the other steps can't. Choose a script on your PC or write a command, and EvoKey runs it without a window. It can give the script text, such as `{selected}`, and paste or copy what the script prints.
 
-> **Only use scripts and commands you trust.** They can change or delete anything on your PC. Don't download or run one from someone you don't know, or one you don't understand.
+> **Only use scripts and commands you trust.** They can change or delete anything on your PC. Don't download or run one from someone you don't know, or one you don't understand. The same goes for macros other people made: check every step before you turn one on.
 
 <br>
 
@@ -131,6 +131,7 @@ If a key combination can't be recorded because another app reacts to it first, u
 - To stop a macro while it runs, press its shortcut again. To turn one off for a while, use its switch in **Macros**.
 - If you close the window while you're changing a macro, your changes are still there next time.
 - **Export macros** saves your macros to a file, and **Import macros** adds them back, on this computer or another one.
+- Don't put passwords in a macro. Macros are saved as plain text, so anyone who can open your files can read them. Use a password manager for those.
 - Hold Ctrl and turn the mouse wheel to make EvoKey bigger or smaller.
 
 <br>

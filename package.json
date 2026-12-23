@@ -1,6 +1,6 @@
 {
 	"name": "evokey",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"description": "A simple Windows app for macros: press one shortcut, and EvoKey types text, opens apps, presses keys and more.",
 	"scripts": {
 		"start": "electrobun dev",
@@ -12,5 +12,8 @@
 	},
 	"devDependencies": {
 		"@types/bun": "latest"
+	},
+	"patchedDependencies": {
+		"electrobun@1.18.1": "patches/electrobun@1.18.1.patch"
 	}
 }

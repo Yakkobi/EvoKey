@@ -524,10 +524,10 @@ export function stepProblem(step) {
   }
 }
 
-const runnableFile = /\.(exe|com|bat|cmd|ps1|vbs|vbe|js|jse|wsf|wsh|msi|msp|scr|pif|lnk|url|reg|hta|cpl|jar)$/i;
+const runnableFile = /\.(exe|com|bat|cmd|ps1|vbs|vbe|js|jse|wsf|wsh|msi|msp|scr|pif|lnk|url|reg|hta|cpl|jar|msc|iso|img|vhdx?|chm|appx|msix|appinstaller|application|appref-ms|library-ms|search-ms|settingcontent-ms|do[ct]m|xl[st]m|p[po]tm)$/i;
 
-// Steps that can start a program or send text to a website, which someone sharing
-// macros could misuse.
+// Steps that can start a program or send text to a website. Imported macros with one
+// of these get an extra warning. It can't catch every trick, so all of them arrive turned off.
 export function needsCare(step) {
   switch (step.type) {
     case "command":
@@ -536,11 +536,11 @@ export function needsCare(step) {
     case "website":
       return findPlaceholders(step.url).some(({ name }) => ["clipboard", "selected", "result"].includes(name));
     case "app":
-      return isFullPath(step.target);
+      return true;
     case "file":
       return runnableFile.test(step.path) || step.path.startsWith("\\\\");
     case "keys":
-      return step.keys.join() === "Win,R";
+      return step.keys.includes("Win");
     default:
       return false;
   }

@@ -90,7 +90,10 @@ export function parseMacro(data: any): Macro {
 		throw new Error("A step can't press the same keys as the shortcut.");
 
 	const id = typeof data.id === "string" && data.id ? data.id : crypto.randomUUID();
-	return { id, name, trigger, steps, enabled: data.enabled !== false };
+	const enabled = data.enabled !== false;
+	const macro: Macro = { id, name, trigger, steps, enabled };
+	if (!enabled && data.needsCheck === true) macro.needsCheck = true;
+	return macro;
 }
 
 export function isSameCombo(a: string[], b: string[]) {

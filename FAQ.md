@@ -74,9 +74,20 @@ different apps. If you need either one, AutoHotkey is the better choice.
 
 ## How do I move my macros to another computer?
 
-Use **Export macros** on the main menu, then **Import macros** on the other computer. Macros that can run a program or
-send your text to a website arrive turned off, so you can check them first. Script files aren't part of the export, so
-copy those yourself.
+Use **Export macros** on the main menu, then **Import macros** on the other computer. They arrive
+turned off, and **Turn all on** in **Macros** turns them on together. Script files aren't part of the export, so copy
+those yourself.
+
+## Is it safe to import a macro someone else made?
+
+Only if you trust them and have checked it. Every imported macro arrives turned off, and nothing in it can run until you
+turn it on. Look at each of its steps first, because even plain key presses and text can open a program and type
+commands into it. If you don't understand what a step does, leave the macro off or delete it.
+
+## Can I keep a password in a macro?
+
+Please don't. Macros, their backups and exported files are plain text, so anyone who can open your files can read them.
+Use a password manager instead.
 
 ## I deleted a macro by mistake. Can I get it back?
 

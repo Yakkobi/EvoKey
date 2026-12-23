@@ -1,0 +1,24 @@
+diff --git a/dist/api/bun/core/Socket.ts b/dist/api/bun/core/Socket.ts
+index cdaa2bca0fabe577cb667056aa6f8f84211189c2..0f27adc42065821f0f8be78de57bdbab542e8515 100644
+--- a/dist/api/bun/core/Socket.ts
++++ b/dist/api/bun/core/Socket.ts
+@@ -66,6 +66,8 @@ const startRPCServer = () => {
+ 		try {
+ 			server = Bun.serve<{ webviewId: number }>({
+ 				port,
++				// Only this PC can connect, not other devices on the network.
++				hostname: "127.0.0.1",
+ 				fetch(req: Request, server: Server<{ webviewId: number }>) {
+ 					const url = new URL(req.url);
+ 					//   const token = new URL(req.url).searchParams.get("token");
+@@ -73,6 +75,10 @@ const startRPCServer = () => {
+ 					//     return new Response("Unauthorized", { status: 401 });
+ 					//   console.log("fetch!!", url.pathname);
+ 					if (url.pathname === "/socket") {
++						// Websites open in a browser on this PC can't connect either.
++						if (/^https?:/i.test(req.headers.get("origin") ?? "")) {
++							return new Response("Forbidden", { status: 403 });
++						}
+ 						const webviewIdString = url.searchParams.get("webviewId");
+ 						if (!webviewIdString) {
+ 							return new Response("Missing webviewId", { status: 400 });
