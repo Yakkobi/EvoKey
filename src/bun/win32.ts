@@ -18,6 +18,7 @@ export const user32 = isWindows
 			GetClipboardSequenceNumber: { args: [], returns: "u32" },
 			RegisterClipboardFormatW: { args: ["ptr"], returns: "u32" },
 			GetForegroundWindow: { args: [], returns: "ptr" },
+			FindWindowW: { args: ["ptr", "ptr"], returns: "ptr" },
 			GetClassNameW: { args: ["ptr", "ptr", "i32"], returns: "i32" },
 			ShowWindowAsync: { args: ["ptr", "i32"], returns: "bool" },
 			IsZoomed: { args: ["ptr"], returns: "bool" },

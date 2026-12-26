@@ -4,7 +4,7 @@ export default {
 	app: {
 		name: "EvoKey",
 		identifier: "evokey.app",
-		version: "1.0.2",
+		version: "1.1.0",
 	},
 	runtime: {
 		exitOnLastWindowClosed: false,
@@ -26,6 +26,7 @@ export default {
 			},
 		},
 		copy: {
+			"src/bun/guard.ts": "bun/guard.ts",
 			"src/mainview/index.html": "views/mainview/index.html",
 			"src/mainview/ask/index.html": "views/mainview/ask/index.html",
 			"src/mainview/look-start.js": "views/mainview/look-start.js",

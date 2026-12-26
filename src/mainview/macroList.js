@@ -1,13 +1,17 @@
 import { comboText } from "../shared/keys.js";
-import { describeStep, needsCare } from "../shared/steps.js";
+import { describeStep, needsCare, stepTypes } from "../shared/steps.js";
 import { backend } from "./backend.js";
 import { renderCombo } from "./combo.js";
 import { h } from "./dom.js";
 import { icon } from "./icons.js";
 import { openMacroDialog } from "./macroDialog.js";
+import { makeReorderable } from "./reorder.js";
 import { safely, showResult, showToast } from "./toast.js";
 
 const STEPS_SHOWN = 4;
+// With fewer macros than this, looking through them is quicker than searching.
+const SEARCH_FROM = 5;
+const MAX_NAME_LENGTH = 40;
 const macroList = document.getElementById("macroList");
 const emptyList = document.getElementById("emptyList");
 const pausedHint = document.getElementById("pausedHint");
@@ -15,6 +19,32 @@ const stopHint = document.getElementById("stopHint");
 const importedTip = document.getElementById("importedTip");
 const importedText = document.getElementById("importedText");
 const turnOnImportedButton = document.getElementById("turnOnImportedButton");
+const macroSearch = document.getElementById("macroSearch");
+const noMatch = document.getElementById("noMatch");
+let currentState;
+
+const reorder = makeReorderable(macroList, {
+  onMove: async (id, index) => {
+    const result = await safely(() => backend.moveMacro({ id, index }));
+    if (!result.error) return;
+    renderMacros(currentState);
+    showResult(result);
+  },
+  onEnd: () => renderMacros(currentState),
+});
+
+macroSearch.addEventListener("input", () => renderMacros(currentState));
+// Esc empties the search box, which WebView2 already does. Ctrl + F goes to it.
+document.addEventListener("keydown", (e) => {
+  if (!e.ctrlKey || e.altKey || e.shiftKey || e.code !== "KeyF" || !macroSearch.checkVisibility()) return;
+  if (!document.querySelector("dialog[open]")) macroSearch.select();
+});
+
+export function clearSearch() {
+  if (!macroSearch.value) return;
+  macroSearch.value = "";
+  renderMacros(currentState);
+}
 
 turnOnImportedButton.addEventListener("click", async () =>
   showResult(await safely(() => backend.turnOnImported())),
@@ -34,6 +64,15 @@ async function deleteMacro(macro) {
       label: "Undo",
       run: async () => showResult(await safely(() => backend.undoDelete())),
     },
+  });
+}
+
+// Everything but the shortcut, since two macros can't have the same one.
+function duplicateMacro({ name, steps }) {
+  const ending = " copy";
+  openMacroDialog({
+    source: { name: name.slice(0, MAX_NAME_LENGTH - ending.length).trimEnd() + ending, trigger: [], steps },
+    onSaved: clearSearch,
   });
 }
 
@@ -64,13 +103,24 @@ function createSteps(steps, showAll) {
   );
 }
 
-function createItem(macro) {
+function createItem(macro, canMove) {
   return h(
     "li",
-    { className: macro.enabled ? "macro" : "macro off" },
+    { className: macro.enabled ? "macro" : "macro off", "data-id": macro.id },
     h(
       "div",
       { className: "macroTop" },
+      canMove &&
+        h(
+          "button",
+          {
+            className: "iconButton dragHandle",
+            "aria-label": `Move ${macro.name}. Press the up or down arrow key.`,
+            title: "Drag to move, or use the up and down arrow keys",
+            "data-focus": `move ${macro.id}`,
+          },
+          icon("drag"),
+        ),
       h(
         "strong",
         { className: "macroName" },
@@ -99,6 +149,16 @@ function createItem(macro) {
           },
           icon("edit"),
           "Edit",
+        ),
+        h(
+          "button",
+          {
+            className: "iconButton",
+            "aria-label": `Duplicate ${macro.name}`,
+            title: "Duplicate",
+            onClick: () => duplicateMacro(macro),
+          },
+          icon("duplicate"),
         ),
         h(
           "button",
@@ -134,15 +194,33 @@ function createItem(macro) {
   );
 }
 
-export function renderMacros({ macros, settings }) {
+// Every word has to be in the name, the shortcut or one of the steps.
+function isMatch(macro, words) {
+  const steps = macro.steps.flatMap((step) => [stepTypes[step.type].label, describeStep(step)]);
+  const text = [macro.name, comboText(macro.trigger), macro.trigger.join("+"), ...steps].join("\n").toLowerCase();
+  return words.every((word) => text.includes(word));
+}
+
+export function renderMacros(state) {
+  currentState = state;
+  // Building the list again would end a drag. It happens when the drag is over.
+  if (reorder.isDragging()) return;
+  const { macros, settings } = state;
+  macroSearch.hidden = macros.length < SEARCH_FROM;
+  if (macroSearch.hidden) macroSearch.value = "";
+  const words = macroSearch.value.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = words.length > 0 ? macros.filter((macro) => isMatch(macro, words)) : macros;
+  const canMove = words.length === 0 && macros.length > 1;
   // The list is built again on every change, so the switch or button that had
   // focus gets it back.
   const focused = document.activeElement?.dataset?.focus;
-  macroList.replaceChildren(...macros.map(createItem));
+  macroList.replaceChildren(...shown.map((macro) => createItem(macro, canMove)));
   if (focused) macroList.querySelector(`[data-focus="${CSS.escape(focused)}"]`)?.focus();
-  macroList.hidden = macros.length === 0;
+  macroList.hidden = shown.length === 0;
+  noMatch.hidden = macros.length === 0 || shown.length > 0;
+  noMatch.textContent = `No macros match "${macroSearch.value.trim()}".`;
   emptyList.hidden = macros.length > 0;
-  stopHint.hidden = macros.length === 0;
+  stopHint.hidden = shown.length === 0;
   const imported = macros.filter((macro) => macro.needsCheck).length;
   importedTip.hidden = imported === 0;
   importedText.textContent =

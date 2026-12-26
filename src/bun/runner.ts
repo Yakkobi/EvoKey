@@ -49,12 +49,12 @@ class StepFailure extends Error {
 }
 
 let findMacro = (_id: string): Macro | undefined => undefined;
-let findStartedBy = (_keys: string[]): Macro | undefined => undefined;
+let findUse = (_keys: string[]): string | undefined => undefined;
 
-// startedBy finds the macro that's on and has these keys as its shortcut.
-export function findMacrosWith(find: typeof findMacro, startedBy: typeof findStartedBy) {
+// use says what EvoKey does when these keys are pressed, such as starts "Email signature".
+export function findMacrosWith(find: typeof findMacro, use: typeof findUse) {
 	findMacro = find;
-	findStartedBy = startedBy;
+	findUse = use;
 }
 
 // Whether running one macro also runs the other, directly or through more macros.
@@ -130,8 +130,8 @@ async function enterText(text: string, how: "paste" | "type") {
 // The app never gets keys that start a macro. Saving a macro refuses those, but one
 // that was imported can still have them.
 function pressForApp(keys: string[]) {
-	const other = findStartedBy(keys);
-	if (other) throw new StepProblem(`${comboText(keys)} starts "${other.name}", so it can't be pressed here. Pick other keys.`);
+	const use = findUse(keys);
+	if (use) throw new StepProblem(`${comboText(keys)} ${use}, so it can't be pressed here. Pick other keys.`);
 	pressKeys(keys);
 }
 

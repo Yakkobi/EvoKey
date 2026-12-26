@@ -69,6 +69,8 @@ EvoKey runs on Windows 10 and 11.
 
 Windows may show "Windows protected your PC", because EvoKey isn't signed with a paid certificate. Click **More info**, then **Run anyway**.
 
+When there's a new version, EvoKey tells you on its main menu.
+
 <br>
 
 ## Make a macro
@@ -129,6 +131,8 @@ If a key combination can't be recorded because another app reacts to it first, u
 
 - EvoKey keeps running in the system tray when you close its window, so your macros keep working. Turn on **Start with Windows** in Settings to have them ready when you sign in.
 - To stop a macro while it runs, press its shortcut again. To turn one off for a while, use its switch in **Macros**.
+- To make a similar macro, click the duplicate button on its card. To change the order of your macros, drag a card by its left edge.
+- Set a **Shortcut to open EvoKey** in Settings to get to it from any app.
 - If you close the window while you're changing a macro, your changes are still there next time.
 - **Export macros** saves your macros to a file, and **Import macros** adds them back, on this computer or another one.
 - Don't put passwords in a macro. Macros are saved as plain text, so anyone who can open your files can read them. Use a password manager for those.

@@ -4,8 +4,10 @@ import { comboText } from "../shared/keys.js";
 // Nothing is saved, and no keys are pressed.
 export function previewBackend(onStateChanged) {
   const state = {
-    version: "preview",
+    version: "1.1.0",
     notice: "",
+    newVersion: "",
+    isRestarted: false,
     macros: [
       {
         id: "1",
@@ -39,6 +41,27 @@ export function previewBackend(onStateChanged) {
         shortcutTaken: true,
         problem: "",
       },
+      {
+        id: "4",
+        name: "Look it up",
+        trigger: ["Ctrl", "Alt", "G"],
+        steps: [{ type: "search", site: "google" }],
+        enabled: true,
+        shortcutTaken: false,
+        problem: "",
+      },
+      {
+        id: "5",
+        name: "Quiet time",
+        trigger: ["Ctrl", "Alt", "Q"],
+        steps: [
+          { type: "media", action: "mute" },
+          { type: "system", action: "lock" },
+        ],
+        enabled: false,
+        shortcutTaken: false,
+        problem: "",
+      },
     ],
     settings: {
       paused: false,
@@ -50,6 +73,10 @@ export function previewBackend(onStateChanged) {
       color: "#c724ff",
       zoom: 1,
       exportFolderPath: "C:\\Users\\Public\\Downloads",
+      openShortcut: [],
+      openShortcutTaken: false,
+      checkForUpdates: true,
+      skippedUpdate: "",
     },
   };
 
@@ -99,6 +126,17 @@ export function previewBackend(onStateChanged) {
       const index = state.macros.findIndex((macro) => macro.id === id);
       deleted = { macro: state.macros[index], index };
       state.macros = state.macros.filter((macro) => macro.id !== id);
+      return finish();
+    },
+    async moveMacro({ id, index }) {
+      const macro = state.macros.find((other) => other.id === id);
+      state.macros = state.macros.filter((other) => other !== macro).toSpliced(index, 0, macro);
+      return finish();
+    },
+    checkForUpdates: async () => finish("You have the newest version."),
+    openLink: async () => finish("Links only open in the app."),
+    async hideRestarted() {
+      state.isRestarted = false;
       return finish();
     },
     async undoDelete() {

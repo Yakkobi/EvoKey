@@ -38,6 +38,11 @@ export type SavedSettings = {
 	theme: string;
 	color: string;
 	zoom: number;
+	// Opens EvoKey from any app. Empty means there is none.
+	openShortcut: string[];
+	checkForUpdates: boolean;
+	// The new version the user chose to leave for later.
+	skippedUpdate: string;
 	// Where the window was last, so it opens there again.
 	window: { x: number; y: number; width: number; height: number } | null;
 };
@@ -50,6 +55,9 @@ const defaultSettings: SavedSettings = {
 	theme: "black",
 	color: DEFAULT_COLOR,
 	zoom: 1,
+	openShortcut: [],
+	checkForUpdates: true,
+	skippedUpdate: "",
 	window: null,
 };
 
@@ -229,6 +237,8 @@ export function loadSettings(): SavedSettings {
 		for (const [key, value] of Object.entries(defaultSettings))
 			if (typeof saved?.[key] === typeof value) settings[key] = saved[key];
 	} catch {}
+	const openShortcut = sortCombo(Array.isArray(settings["openShortcut"]) ? settings["openShortcut"] : []);
+	settings["openShortcut"] = triggerProblem(openShortcut) ? [] : openShortcut;
 	return settings as SavedSettings;
 }
 

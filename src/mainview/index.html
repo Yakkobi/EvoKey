@@ -25,6 +25,22 @@
         </p>
         <button id="trayTipButton" type="button" class="small">Got it</button>
       </div>
+      <div id="restartedTip" class="tip" hidden>
+        <p>
+          EvoKey closed unexpectedly and started again by itself. Your macros
+          are still here. If this keeps happening, please
+          <button id="reportButton" type="button" class="linkButton">report it</button>.
+        </p>
+        <button id="restartedTipButton" type="button" class="small">Got it</button>
+      </div>
+      <div id="updateTip" class="tip stacked" hidden>
+        <p id="updateTipText"></p>
+        <div class="tipButtons">
+          <button id="updateTipButton" type="button" class="small">Download</button>
+          <button id="updateNewsButton" type="button" class="linkButton">What's new</button>
+          <button id="skipUpdateButton" type="button" class="linkButton">Not now</button>
+        </div>
+      </div>
       <button id="newMacroButton" class="primary">New Macro</button>
       <button id="macrosButton">Macros</button>
       <button id="settingsButton">Settings</button>
@@ -45,7 +61,17 @@
         <p id="importedText"></p>
         <button id="turnOnImportedButton" type="button" class="small"></button>
       </div>
+      <input
+        id="macroSearch"
+        type="search"
+        placeholder="Search your macros"
+        aria-label="Search your macros"
+        autocomplete="off"
+        spellcheck="false"
+        hidden
+      />
       <ul id="macroList"></ul>
+      <p id="noMatch" class="hint" role="status" hidden></p>
       <p id="stopHint" class="hint" hidden>
         To stop a macro while it runs, press its shortcut again.
       </p>
@@ -86,6 +112,13 @@
         </span>
         <input id="startWithWindowsSetting" type="checkbox" class="switch" />
       </label>
+      <div class="setting">
+        <span>
+          Shortcut to open EvoKey
+          <small id="openShortcutText"></small>
+        </span>
+        <button id="openShortcutButton" type="button" class="small"></button>
+      </div>
       <div class="setting">
         <span>
           Export folder
@@ -130,7 +163,24 @@
           <button id="zoomInButton" type="button" class="small" aria-label="Bigger">+</button>
         </div>
       </div>
-      <p id="version" class="hint"></p>
+      <h3 class="settingsHeading">Updates</h3>
+      <label class="setting">
+        <span>
+          Tell me about new versions
+          <small>
+            When it starts and once a day, EvoKey asks GitHub which version is
+            the newest. Your macros and settings are never sent.
+          </small>
+        </span>
+        <input id="checkForUpdatesSetting" type="checkbox" class="switch" />
+      </label>
+      <div class="setting">
+        <span>
+          <span id="version"></span>
+          <small id="updateText"></small>
+        </span>
+        <button id="updateButton" type="button" class="small"></button>
+      </div>
     </main>
 
     <dialog id="macroDialog" aria-labelledby="macroDialogTitle">
@@ -167,6 +217,19 @@
             <button type="submit" class="primary">Save</button>
           </div>
         </div>
+      </form>
+    </dialog>
+
+    <dialog id="openShortcutDialog" class="smallDialog" aria-labelledby="openShortcutTitle">
+      <form id="openShortcutForm" novalidate>
+        <h2 id="openShortcutTitle">Shortcut to open EvoKey</h2>
+        <div id="openShortcutPicker" class="keyPicker"></div>
+        <p id="openShortcutError" class="error" role="alert"></p>
+        <div class="buttonRow">
+          <button id="cancelOpenShortcut" type="button">Cancel</button>
+          <button type="submit" class="primary">Save</button>
+        </div>
+        <button id="removeOpenShortcut" type="button" class="linkButton">Don't use a shortcut</button>
       </form>
     </dialog>
 

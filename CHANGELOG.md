@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.0 (December 26, 2026)
+
+- **Tells you about new versions.** The main menu says when there's a newer EvoKey, with a button to download it. For
+  this, EvoKey asks GitHub for the newest version number when it starts and once a day. You can turn that off in
+  Settings.
+- **Duplicate a macro** with the new button on its card, then give the copy its own shortcut.
+- **Put your macros in any order.** Drag a card by its left edge, or use the up and down arrow keys there.
+- **Search your macros** by name, shortcut or what they do. The search box shows up once you have five.
+- **A shortcut to open EvoKey** from any app, even while your macros are paused. Set it in Settings.
+- **Starts again after a crash.** If EvoKey ever closes unexpectedly, it comes back by itself and tells you. One
+  unexpected error can't stop all of your macros anymore either.
+- The icon in the system tray comes back when Windows Explorer restarts, or when the taskbar wasn't ready yet as Windows
+  started.
+- After a silent update, EvoKey starts again if it was running.
+
 ## 1.0.2 (December 26, 2026)
 
 Fixes from a full check of the app.

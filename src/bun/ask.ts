@@ -1,27 +1,14 @@
-import type { Pointer } from "bun:ffi";
 import { BrowserView, BrowserWindow, Screen } from "electrobun/bun";
 import type { AskRPC } from "../shared/types";
 import { StepProblem } from "./input";
-import { kernel32, user32 } from "./win32";
-import { fillWindow } from "./window";
+import { user32 } from "./win32";
+import { bringToFront, fillWindow } from "./window";
 
 const WIDTH = 400;
 const HEIGHT = 190;
 const HEIGHT_PER_QUESTION = 74;
 const CHECK_MS = 50;
 const FOCUS_TIMEOUT_MS = 1000;
-
-// Windows only lets the app in front choose the next one. Joining that app's
-// input for a moment counts as being in front.
-function bringToFront(window: Pointer) {
-	const front = user32!.GetForegroundWindow();
-	if (front === window) return;
-	const own = kernel32!.GetCurrentThreadId();
-	const other = front ? user32!.GetWindowThreadProcessId(front, null) : 0;
-	const isJoined = other !== 0 && other !== own && user32!.AttachThreadInput(own, other, true);
-	user32!.SetForegroundWindow(window);
-	if (isJoined) user32!.AttachThreadInput(own, other, false);
-}
 
 // The middle of the screen the mouse is on.
 function centeredFrame(count: number, zoom: number) {

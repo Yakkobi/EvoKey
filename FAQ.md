@@ -35,6 +35,10 @@ Yes. EvoKey keeps running in the system tray. Windows may hide its icon under th
 Right-click the icon to pause your macros or quit. If you'd rather have it quit when you close the window, turn off
 **Keep running when closed** in Settings.
 
+## Can I open EvoKey with a shortcut?
+
+Yes. Set one next to **Shortcut to open EvoKey** in Settings. It works in every app, even while your macros are paused.
+
 ## Do my macros work after I restart my PC?
 
 Once EvoKey is running. Turn on **Start with Windows** in Settings and it's ready when you sign in.
@@ -63,6 +67,12 @@ The app probably wasn't ready yet. Add a **Wait** step of a second or two betwee
 Press its shortcut again while it runs. Pausing your macros, turning that macro off, deleting it or opening the macro
 editor stops it too. A script it's waiting for is stopped as well,
 but one it didn't wait for keeps running.
+
+## What happens if EvoKey crashes?
+
+It starts again by itself after a moment, and tells you the next time you open it. If it crashes again within a minute,
+it stays closed, and you can open it from the Start menu. The small second EvoKey in Task Manager is what watches for
+this.
 
 ## Does EvoKey replace what I copied?
 
@@ -97,8 +107,11 @@ keeps, and bring one back with **Import macros**.
 
 ## Does EvoKey send anything anywhere?
 
-No. Your macros stay on your computer, and there's no account, no ads and no tracking. It only opens the websites and
-searches you put in a macro. What your own scripts do is up to them.
+Your macros and settings never leave your computer, and there's no account, no ads and no tracking. When it starts and
+once a day after that, EvoKey asks GitHub for the number of the newest version. GitHub sees your IP address then, as any
+website you visit does. If you'd rather not have that, turn off **Tell me about new versions** in Settings.
+
+Apart from that, EvoKey only opens the websites and searches you put in a macro. What your own scripts do is up to them.
 
 ## Does it work on Mac or Linux?
 
@@ -106,7 +119,9 @@ Not at the moment. EvoKey is made for Windows 10 and 11.
 
 ## How do I update it?
 
-Download the new setup file and open it. Your macros and settings stay as they are.
+EvoKey says on its main menu when there's a new version. Click **Download**, and open the file when your browser is done.
+Your macros and settings stay as they are. To look for a new version yourself, click **Check now** at the bottom of
+Settings.
 
 ## How do I remove it completely?
 

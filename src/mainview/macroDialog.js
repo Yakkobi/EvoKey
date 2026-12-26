@@ -36,11 +36,11 @@ let draftTimer;
 let sentDraft = "null";
 
 // A draft holds changes that weren't saved when the window was closed. They're
-// put back as they were, so the pop-up treats them as changed.
-export function openMacroDialog({ macro, draft, onSaved } = {}) {
+// put back as they were, so the pop-up treats them as changed. source fills in a new
+// macro, such as a copy of another one.
+export function openMacroDialog({ macro, draft, source = draft ?? macro, onSaved } = {}) {
   editedMacro = macro;
   afterSave = onSaved;
-  const source = draft ?? macro;
   macroDialogTitle.textContent = macro ? "Edit Macro" : "New Macro";
   macroName.value = source?.name ?? "";
   macroError.textContent = "";

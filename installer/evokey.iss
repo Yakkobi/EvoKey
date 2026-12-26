@@ -49,6 +49,8 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [Run]
 Filename: "{app}\bin\launcher.exe"; Description: "Open EvoKey"; Flags: nowait postinstall skipifsilent
+; A silent update, such as with winget, starts EvoKey again if it was running.
+Filename: "{app}\bin\launcher.exe"; Parameters: "--hidden"; Flags: nowait skipifnotsilent; Check: WasEvoKeyRunning
 
 [UninstallRun]
 Filename: "{app}\bin\launcher.exe"; Parameters: "--quit"; RunOnceId: "QuitEvoKey"
@@ -65,6 +67,14 @@ Type: dirifempty; Name: "{app}"
 const
   WebViewKey = 'Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
   WebViewUrl = 'https://go.microsoft.com/fwlink/p/?LinkId=2124703';
+
+var
+  WasRunning: Boolean;
+
+function WasEvoKeyRunning(): Boolean;
+begin
+  Result := WasRunning;
+end;
 
 function HasWebView(): Boolean;
 var
@@ -100,6 +110,8 @@ var
   ResultCode: Integer;
 begin
   Result := '';
+  { EvoKey has this pipe open while it runs, so a second copy can find it. }
+  WasRunning := FileExists('\\.\pipe\EvoKey-' + GetUserNameString);
   Launcher := ExpandConstant('{app}\bin\launcher.exe');
   if FileExists(Launcher) then
     Exec(Launcher, '--quit', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);

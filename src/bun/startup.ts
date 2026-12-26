@@ -6,6 +6,8 @@ import { isWindows } from "./win32";
 
 export const HIDDEN_FLAG = "--hidden";
 export const QUIT_FLAG = "--quit";
+// Started again by guard.ts after a crash.
+export const RESTARTED_FLAG = "--restarted";
 const RUN_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 
 function registry(...args: string[]) {
@@ -59,7 +61,29 @@ export function launchFlag() {
 		TEXT_START,
 		TEXT_START + buffer.readUInt16LE(0),
 	);
-	return [HIDDEN_FLAG, QUIT_FLAG].find((flag) => commandLine.trimEnd().endsWith(flag)) ?? "";
+	return [HIDDEN_FLAG, QUIT_FLAG, RESTARTED_FLAG].find((flag) => commandLine.trimEnd().endsWith(flag)) ?? "";
+}
+
+let guard: ReturnType<typeof Bun.spawn> | undefined;
+
+// Starts the small program that opens EvoKey again if it crashes.
+export function startGuard() {
+	if (!isWindows || guard) return;
+	try {
+		const script = join(import.meta.dir, "guard.ts");
+		guard = Bun.spawn([process.execPath, "--smol", script, String(process.pid), RESTARTED_FLAG], {
+			detached: true,
+			stdio: ["ignore", "ignore", "ignore"],
+			windowsHide: true,
+		});
+		guard.unref();
+	} catch (error) {
+		console.error("Could not start the guard:", error);
+	}
+}
+
+export function stopGuard() {
+	guard?.kill();
 }
 
 export type LaunchCommand = "show" | "quit";

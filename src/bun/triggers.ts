@@ -1,11 +1,11 @@
 import { GlobalShortcut } from "electrobun/bun";
-import type { Macro } from "../shared/types";
-import { runMacro } from "./runner";
+
+export type Shortcut = { id: string; keys: string[]; run: () => void };
 
 const registered = new Set<string>();
 
-function accelerator(trigger: string[]) {
-	return trigger.join("+").replaceAll(" ", "");
+function accelerator(keys: string[]) {
+	return keys.join("+").replaceAll(" ", "");
 }
 
 export function stopTriggers() {
@@ -14,24 +14,20 @@ export function stopTriggers() {
 	registered.clear();
 }
 
-// Returns the ids of macros whose shortcut belongs to Windows or another app.
-export function startTriggers(macros: Macro[]) {
+// Returns the ids of shortcuts that belong to Windows or another app.
+export function startTriggers(shortcuts: Shortcut[]) {
 	stopTriggers();
 	const taken = new Set<string>();
-	for (const macro of macros) {
-		if (!macro.enabled) continue;
-		const shortcut = accelerator(macro.trigger);
-		if (GlobalShortcut.register(shortcut, () => runMacro(macro))) {
-			registered.add(shortcut);
-		} else {
-			taken.add(macro.id);
-		}
+	for (const { id, keys, run } of shortcuts) {
+		const shortcut = accelerator(keys);
+		if (GlobalShortcut.register(shortcut, run)) registered.add(shortcut);
+		else taken.add(id);
 	}
 	return taken;
 }
 
-export function isTriggerFree(trigger: string[]) {
-	const shortcut = accelerator(trigger);
+export function isTriggerFree(keys: string[]) {
+	const shortcut = accelerator(keys);
 	if (registered.has(shortcut)) return true;
 	const isFree = GlobalShortcut.register(shortcut, () => {});
 	if (isFree) GlobalShortcut.unregister(shortcut);

@@ -122,6 +122,7 @@ button,
 select,
 textarea,
 input[type="text"],
+input[type="search"],
 input[type="number"] {
   background-color: var(--button);
   color: var(--text);
@@ -249,10 +250,11 @@ kbd {
 }
 
 .macro {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 14px;
+  padding: 14px 14px 14px 22px;
   background-color: var(--panel);
   border: 1px solid var(--accent-line);
   border-radius: 10px;
@@ -280,6 +282,39 @@ kbd {
 
 .macroActions .switch {
   margin-right: 8px;
+}
+
+/* The whole left edge of a card, so it's easy to grab and takes no space from the name. */
+.iconButton.dragHandle {
+  position: absolute;
+  inset: 0 auto 0 0;
+  align-items: start;
+  width: 22px;
+  height: auto;
+  padding-top: 20px;
+  border-radius: 10px 0 0 10px;
+  cursor: grab;
+  touch-action: none;
+}
+
+/* Inside its edge, so the outline doesn't cover the macro's name. */
+.dragHandle:focus-visible {
+  outline-offset: -3px;
+}
+
+.dragHandle .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.reordering,
+.reordering .dragHandle {
+  cursor: grabbing;
+}
+
+.macro.dragged {
+  border-color: var(--accent);
+  box-shadow: 0 0 16px var(--accent-soft);
 }
 
 .macro.off .macroName,
@@ -517,6 +552,17 @@ dialog::backdrop {
   background-color: var(--backdrop);
 }
 
+.smallDialog {
+  height: fit-content;
+  max-height: calc((100vh - 24px) / var(--zoom));
+  padding: 18px 22px;
+}
+
+.smallDialog .linkButton {
+  align-self: center;
+  margin-top: 4px;
+}
+
 .waitDialog {
   width: fit-content;
   height: fit-content;
@@ -673,6 +719,7 @@ form {
 
 .tip {
   display: flex;
+  width: 100%;
   gap: 12px;
   align-items: center;
   padding: 10px 14px;
@@ -690,6 +737,27 @@ form {
 
 .tip button {
   flex-shrink: 0;
+}
+
+.tip.stacked {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.tip p .linkButton {
+  font-size: inherit;
+}
+
+.tipButtons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.tipButtons .linkButton {
+  align-self: center;
 }
 
 .settingsHeading {
@@ -998,10 +1066,17 @@ input[type="number"] {
   font-weight: 600;
 }
 
-input[type="text"] {
+input[type="text"],
+input[type="search"] {
   width: 100%;
   padding: 9px 12px;
   user-select: text;
+}
+
+/* Browsers make it blue, which only fits one of the colors. */
+input[type="search"]::-webkit-search-cancel-button {
+  cursor: pointer;
+  filter: grayscale(1);
 }
 
 input::placeholder {

@@ -49,11 +49,17 @@ export type Settings = {
 	// A color like #c724ff.
 	color: string;
 	zoom: number;
+	// Opens EvoKey from any app. Empty means there is none.
+	openShortcut: string[];
+	checkForUpdates: boolean;
+	// The new version the user chose to leave for later.
+	skippedUpdate: string;
 };
 
 export type SettingsState = Settings & {
 	// The folder exports start in, after falling back to Downloads.
 	exportFolderPath: string;
+	openShortcutTaken: boolean;
 };
 
 export type AppState = {
@@ -62,6 +68,10 @@ export type AppState = {
 	macros: (Macro & { shortcutTaken: boolean; problem: string })[];
 	settings: SettingsState;
 	notice: string;
+	// The number of a newer version, or empty.
+	newVersion: string;
+	// EvoKey crashed and started again by itself.
+	isRestarted: boolean;
 };
 
 export type App = { name: string; target: string };
@@ -88,6 +98,8 @@ export type AppRPC = {
 			saveMacro: { params: { macro: unknown }; response: Result };
 			deleteMacro: { params: { id: string }; response: Result };
 			undoDelete: { params: undefined; response: Result };
+			// Moves a macro to another place in the list, counted from 0.
+			moveMacro: { params: { id: string; index: number }; response: Result };
 			turnOnImported: { params: undefined; response: Result };
 			setMacroEnabled: { params: { id: string; enabled: boolean }; response: Result };
 			keepDraft: { params: { draft: Draft | null }; response: void };
@@ -96,6 +108,9 @@ export type AppRPC = {
 			importMacros: { params: { text: string }; response: Result };
 			exportMacros: { params: undefined; response: Result };
 			showExport: { params: undefined; response: void };
+			checkForUpdates: { params: undefined; response: Result };
+			openLink: { params: { link: "download" | "news" | "problem" }; response: Result };
+			hideRestarted: { params: undefined; response: Result };
 			changeSettings: { params: Partial<Settings>; response: Result };
 			setEditing: { params: { editing: boolean }; response: void };
 			listApps: { params: undefined; response: App[] };

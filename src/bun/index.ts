@@ -2,7 +2,6 @@ import {
 	BrowserView,
 	BrowserWindow,
 	Screen,
-	Tray,
 	Updater,
 	Utils,
 } from "electrobun/bun";
@@ -10,7 +9,7 @@ import { mkdirSync } from "node:fs";
 import { stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname } from "node:path";
-import { comboText } from "../shared/keys.js";
+import { comboText, sortCombo, triggerProblem } from "../shared/keys.js";
 import { cleanZoom, DEFAULT_COLOR, isColor, MAX_ZOOM, MIN_ZOOM, themeNames } from "../shared/look.js";
 import type { AppRPC, AppState, Draft, Macro, Result, Settings, Step } from "../shared/types";
 import {
@@ -18,8 +17,11 @@ import {
 	HIDDEN_FLAG,
 	launchFlag,
 	QUIT_FLAG,
+	RESTARTED_FLAG,
 	setStartWithWindows,
+	startGuard,
 	startsWithWindows,
+	stopGuard,
 } from "./startup";
 import { choosePath, chooseSaveFile, downloadsFolder } from "./dialogs";
 import {
@@ -39,16 +41,23 @@ import {
 	writeExport,
 } from "./storage";
 import { setAskZoom } from "./ask";
-import { listApps } from "./open";
-import { findMacrosWith, runsMacro, stopMacro, whenMacroEnds } from "./runner";
-import { isTriggerFree, startTriggers, stopTriggers } from "./triggers";
+import { listApps, openTarget } from "./open";
+import { findMacrosWith, runMacro, runsMacro, stopMacro, whenMacroEnds } from "./runner";
+import { removeTray, startTray, type TrayItem, updateTray } from "./tray";
+import { isTriggerFree, type Shortcut, startTriggers, stopTriggers } from "./triggers";
+import { findNewestVersion, isNewer, updateLinks } from "./updates";
 import { useSharpText } from "./win32";
-import { fillWindow } from "./window";
+import { bringToFront, fillWindow } from "./window";
 
 const WINDOW_WIDTH = 480;
 const WINDOW_HEIGHT = 680;
 const MIN_FRAME = 200;
 const TITLE_BAR = 80;
+const OPEN_SHORTCUT = "open";
+const FIRST_UPDATE_CHECK_MS = 10_000;
+const UPDATE_TIMER_MS = 60 * 60 * 1000;
+const UPDATE_EVERY_MS = 24 * UPDATE_TIMER_MS;
+const GUARD_DELAY_MS = 60_000;
 
 useSharpText();
 
@@ -62,11 +71,17 @@ const isFirstCopy = await claimSingleInstance(
 	(command) => (command === "quit" ? quit() : showWindow()),
 );
 if (!isFirstCopy || flag === QUIT_FLAG) Utils.quit();
+// If it crashes again right after a restart, it stays closed instead of trying forever.
+else setTimeout(startGuard, flag === RESTARTED_FLAG ? GUARD_DELAY_MS : 0);
 
 let { macros, notice } = loadMacros();
 const settings = loadSettings();
 let startWithWindows = startsWithWindows(appName);
 let takenIds = new Set<string>();
+let isOpenShortcutTaken = false;
+let newestVersion = "";
+let updateCheckedAt = 0;
+let isRestarted = flag === RESTARTED_FLAG;
 let isEditing = false;
 let isInDialog = false;
 let isExportFolderFound = true;
@@ -78,16 +93,10 @@ let draft = loadDraft();
 let draftTimer: ReturnType<typeof setTimeout> | undefined;
 let mainWindow: ReturnType<typeof createWindow> | null = null;
 
-const tray = new Tray({
-	title: "EvoKey",
-	image: "views://mainview/Assets/evokey.ico",
-	width: 32,
-	height: 32,
-});
-tray.on("tray-clicked", (event) => {
-	const { action } = (event as { data: { action: string } }).data;
+startTray((action) => {
 	try {
 		if (action === "pause") changeSettings({ paused: !settings.paused });
+		else if (action === "download") openLink("download");
 		else if (action === "quit") quit();
 		else showWindow();
 	} catch (error) {
@@ -104,16 +113,32 @@ whenMacroEnds(({ id, problem, isFinished }) => {
 
 findMacrosWith(
 	(id) => macros.find((macro) => macro.id === id),
-	(keys) => macros.find((macro) => macro.enabled && isSameCombo(macro.trigger, keys)),
+	(keys) =>
+		isSameCombo(settings.openShortcut, keys)
+			? "opens EvoKey"
+			: macros
+					.filter((macro) => macro.enabled && isSameCombo(macro.trigger, keys))
+					.map(({ name }) => `starts "${name}"`)[0],
 );
 
 refresh();
-if (flag !== HIDDEN_FLAG) showWindow();
+// After a crash, the window only comes back by itself if EvoKey needs it to keep running.
+if (flag !== HIDDEN_FLAG && !(isRestarted && settings.keepRunning)) showWindow();
+
+// Electrobun closes the app after any unexpected error. Once EvoKey has started, one
+// error shouldn't stop every macro.
+process.removeAllListeners("uncaughtException");
+process.on("uncaughtException", (error) => console.error("Unexpected error:", error));
+
+setTimeout(checkForUpdatesNow, FIRST_UPDATE_CHECK_MS);
+setInterval(checkForUpdatesNow, UPDATE_TIMER_MS);
 
 function getState(): AppState {
 	return {
 		version,
 		notice,
+		newVersion: newVersion(),
+		isRestarted,
 		macros: macros.map((macro) => ({
 			...macro,
 			shortcutTaken: takenIds.has(macro.id),
@@ -130,28 +155,50 @@ function getState(): AppState {
 			theme: Object.hasOwn(themeNames, settings.theme) ? settings.theme : "black",
 			color: isColor(settings.color) ? settings.color.toLowerCase() : DEFAULT_COLOR,
 			zoom: cleanZoom(settings.zoom),
+			openShortcut: settings.openShortcut,
+			openShortcutTaken: isOpenShortcutTaken,
+			checkForUpdates: settings.checkForUpdates,
+			skippedUpdate: settings.skippedUpdate,
 		},
 	};
 }
 
+function newVersion() {
+	return newestVersion && isNewer(newestVersion, version) ? newestVersion : "";
+}
+
+function startShortcuts() {
+	const shortcuts: Shortcut[] = [];
+	// This one works while macros are paused, so they can be turned on again.
+	if (settings.openShortcut.length > 0)
+		shortcuts.push({ id: OPEN_SHORTCUT, keys: settings.openShortcut, run: openFromShortcut });
+	if (!settings.paused)
+		for (const macro of macros)
+			if (macro.enabled) shortcuts.push({ id: macro.id, keys: macro.trigger, run: () => runMacro(macro) });
+	const taken = startTriggers(shortcuts);
+	isOpenShortcutTaken = taken.has(OPEN_SHORTCUT);
+	if (!settings.paused) takenIds = taken;
+}
+
 // Brings the shortcuts, the tray and the window in line with the current state.
 function refresh() {
-	if (settings.paused || isEditing || isInDialog) stopTriggers();
-	else takenIds = startTriggers(macros);
+	if (isEditing || isInDialog) stopTriggers();
+	else startShortcuts();
 	// Without its shortcut, nothing else could stop a macro that repeats without an end.
 	if (settings.paused || isEditing) stopMacro();
 	setAskZoom(cleanZoom(settings.zoom));
 
-	tray.setTitle(settings.paused ? "EvoKey (paused)" : "EvoKey");
-	tray.setMenu([
-		{ type: "normal", label: "Open EvoKey", action: "open" },
-		{
-			type: "normal",
-			label: settings.paused ? "Turn macros on" : "Pause macros",
-			action: "pause",
-		},
-		{ type: "divider" },
-		{ type: "normal", label: "Quit", action: "quit" },
+	const update = newVersion();
+	const updateItems: TrayItem[] =
+		update && update !== settings.skippedUpdate
+			? [{ label: `Download EvoKey ${update}`, action: "download" }, "divider"]
+			: [];
+	updateTray(settings.paused ? "EvoKey (paused)" : "EvoKey", [
+		...updateItems,
+		{ label: "Open EvoKey", action: "open" },
+		{ label: settings.paused ? "Turn macros on" : "Pause macros", action: "pause" },
+		"divider",
+		{ label: "Quit", action: "quit" },
 	]);
 	sendState();
 }
@@ -175,6 +222,10 @@ function setMacros(changed: Macro[]) {
 	refresh();
 }
 
+function pressedBy({ steps }: Macro) {
+	return steps.flatMap((step) => (step.type === "keys" ? [step.keys] : []));
+}
+
 function saveMacro(data: unknown) {
 	const macro = parseMacro(data);
 	const shortcut = comboText(macro.trigger);
@@ -184,7 +235,10 @@ function saveMacro(data: unknown) {
 		throw new Error(`"${sameShortcut.name}" already uses ${shortcut}. Pick another shortcut.`);
 	// A shortcut pressed by a macro's step would set off the other macro instead of
 	// reaching the app.
-	const pressedBy = ({ steps }: Macro) => steps.flatMap((step) => (step.type === "keys" ? [step.keys] : []));
+	const opensEvoKey = "opens EvoKey. Pick other keys, or change that shortcut in Settings.";
+	if (isSameCombo(macro.trigger, settings.openShortcut)) throw new Error(`${shortcut} ${opensEvoKey}`);
+	if (pressedBy(macro).some((keys) => isSameCombo(keys, settings.openShortcut)))
+		throw new Error(`A step presses ${comboText(settings.openShortcut)}, which ${opensEvoKey}`);
 	const pressed = others.find(({ trigger }) => pressedBy(macro).some((keys) => isSameCombo(keys, trigger)));
 	if (pressed)
 		throw new Error(`A step presses ${comboText(pressed.trigger)}, which starts "${pressed.name}". Pick other keys.`);
@@ -230,6 +284,13 @@ function deleteMacro(id: string) {
 	stopMacro(id);
 }
 
+function moveMacro(id: string, index: number) {
+	const macro = macros.find((other) => other.id === id);
+	if (!macro) throw new Error("That macro isn't there anymore.");
+	const others = macros.filter((other) => other !== macro);
+	setMacros(others.toSpliced(Math.max(0, Math.min(index, others.length)), 0, macro));
+}
+
 // Puts the last deleted macro back where it was.
 function undoDelete() {
 	if (!lastDeleted) throw new Error("That macro can't be brought back anymore.");
@@ -237,6 +298,8 @@ function undoDelete() {
 	const sameShortcut = macros.find(({ trigger }) => isSameCombo(trigger, macro.trigger));
 	if (sameShortcut)
 		throw new Error(`"${sameShortcut.name}" uses that shortcut now, so "${macro.name}" can't come back.`);
+	if (isSameCombo(settings.openShortcut, macro.trigger))
+		throw new Error(`That shortcut opens EvoKey now, so "${macro.name}" can't come back.`);
 	lastDeleted = null;
 	setMacros(macros.toSpliced(Math.min(index, macros.length), 0, macro));
 	return `"${macro.name}" is back.`;
@@ -262,6 +325,7 @@ function importMacros(text: string) {
 			if (duplicate.name === macro.name) newIds.set(macro.id, duplicate.id);
 			continue;
 		}
+		if (isSameCombo(settings.openShortcut, macro.trigger)) continue;
 		const id = crypto.randomUUID();
 		newIds.set(macro.id, id);
 		// Any step can be misused in a macro from someone else, even plain key presses and
@@ -332,6 +396,21 @@ async function exportMacros() {
 	return `Exported ${count} to "${basename(path)}" in ${basename(dirname(path)) || dirname(path)}.`;
 }
 
+function cleanOpenShortcut(names: string[]) {
+	const keys = sortCombo(names);
+	if (keys.length === 0) return keys;
+	const problem = triggerProblem(keys);
+	if (problem) throw new Error(problem);
+	const shortcut = comboText(keys);
+	const same = macros.find(({ trigger }) => isSameCombo(trigger, keys));
+	if (same) throw new Error(`"${same.name}" already uses ${shortcut}. Pick another shortcut.`);
+	const presser = macros.find((macro) => pressedBy(macro).some((pressed) => isSameCombo(pressed, keys)));
+	if (presser) throw new Error(`"${presser.name}" has a step that presses ${shortcut}. Pick another shortcut.`);
+	if (!isSameCombo(keys, settings.openShortcut) && !isTriggerFree(keys))
+		throw new Error(`Windows or another app already uses ${shortcut}. Pick another shortcut.`);
+	return keys;
+}
+
 function changeSettings(changes: Partial<Settings>) {
 	if (typeof changes.startWithWindows === "boolean") {
 		if (!setStartWithWindows(appName, changes.startWithWindows))
@@ -347,6 +426,12 @@ function changeSettings(changes: Partial<Settings>) {
 		isExportFolderFound = true;
 	}
 	if (changes.trayHintShown === true) settings.trayHintShown = true;
+	if (Array.isArray(changes.openShortcut)) settings.openShortcut = cleanOpenShortcut(changes.openShortcut);
+	if (typeof changes.checkForUpdates === "boolean") {
+		settings.checkForUpdates = changes.checkForUpdates;
+		void checkForUpdatesNow();
+	}
+	if (typeof changes.skippedUpdate === "string") settings.skippedUpdate = changes.skippedUpdate;
 	if (typeof changes.theme === "string") {
 		if (!Object.hasOwn(themeNames, changes.theme)) throw new Error("EvoKey doesn't have that theme.");
 		settings.theme = changes.theme;
@@ -385,6 +470,44 @@ function saveDraftNow() {
 	} catch (error) {
 		console.error("Could not save the unsaved macro:", error);
 	}
+}
+
+async function readNewestVersion() {
+	updateCheckedAt = Date.now();
+	newestVersion = await findNewestVersion();
+	refresh();
+}
+
+// At the start and once a day after that. Without internet, it tries again an hour later.
+async function checkForUpdatesNow() {
+	if (!settings.checkForUpdates || Date.now() - updateCheckedAt < UPDATE_EVERY_MS) return;
+	try {
+		await readNewestVersion();
+	} catch (error) {
+		updateCheckedAt = 0;
+		console.error("Could not check for a new version:", error);
+	}
+}
+
+async function checkForUpdates() {
+	try {
+		await readNewestVersion();
+	} catch (error) {
+		console.error("Could not check for a new version:", error);
+		throw new Error("EvoKey couldn't reach GitHub. Check your internet connection and try again.");
+	}
+	return newVersion() ? `EvoKey ${newVersion()} is out.` : "You have the newest version.";
+}
+
+function openLink(link: unknown) {
+	const url = Object.hasOwn(updateLinks, String(link)) && updateLinks[link as keyof typeof updateLinks];
+	if (!url || !openTarget(url, "", false)) throw new Error("EvoKey couldn't open your web browser.");
+	if (link === "download") return "Your browser is downloading it. When it's done, open the file to update.";
+}
+
+function hideRestarted() {
+	isRestarted = false;
+	sendState();
 }
 
 function showBackups() {
@@ -466,7 +589,11 @@ function createWindow() {
 				saveMacro: ({ macro }) => attempt(() => saveMacro(macro)),
 				deleteMacro: ({ id }) => attempt(() => deleteMacro(id)),
 				undoDelete: () => attempt(undoDelete),
+				moveMacro: ({ id, index }) => attempt(() => moveMacro(id, index)),
 				turnOnImported: () => attempt(turnOnImported),
+				checkForUpdates: () => attempt(checkForUpdates),
+				openLink: ({ link }) => attempt(() => openLink(link)),
+				hideRestarted: () => attempt(hideRestarted),
 				setMacroEnabled: ({ id, enabled }) => attempt(() => setMacroEnabled(id, enabled === true)),
 				keepDraft: ({ draft: changed }) => keepDraft(changed),
 				getDraft: (): Draft | null => draft,
@@ -506,6 +633,11 @@ function showWindow() {
 	void checkExportFolder();
 }
 
+function openFromShortcut() {
+	showWindow();
+	if (mainWindow) bringToFront(mainWindow.ptr);
+}
+
 // The window explains the tray before it's closed the first time, since Windows
 // doesn't show Electrobun's notifications.
 function handleWindowClosed() {
@@ -520,6 +652,7 @@ function quit() {
 	if (draftTimer) saveDraftNow();
 	if (frameTimer) saveFrame();
 	stopTriggers();
-	tray.remove();
+	stopGuard();
+	removeTray();
 	Utils.quit();
 }

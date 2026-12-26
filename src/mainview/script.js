@@ -3,8 +3,10 @@ import { backend, connect } from "./backend.js";
 import { renderCombo } from "./combo.js";
 import { renderLook, setZoom, zoomBy } from "./lookSettings.js";
 import { openMacroDialog } from "./macroDialog.js";
-import { renderMacros } from "./macroList.js";
+import { clearSearch, renderMacros } from "./macroList.js";
+import { renderOpenShortcut } from "./openShortcut.js";
 import { safely, showResult, showToast } from "./toast.js";
+import { renderTips } from "./tips.js";
 import { whileDialogOpen } from "./waiting.js";
 
 function changeVisibility(id) {
@@ -16,13 +18,18 @@ function changeVisibility(id) {
     .classList.toggle("hidden", id !== "mainMenu");
 }
 
+function showMacros() {
+  clearSearch();
+  changeVisibility("macrosMenu");
+}
+
 function openNewMacro() {
-  openMacroDialog({ onSaved: () => changeVisibility("macrosMenu") });
+  openMacroDialog({ onSaved: showMacros });
 }
 
 document
   .getElementById("macrosButton")
-  .addEventListener("click", () => changeVisibility("macrosMenu"));
+  .addEventListener("click", showMacros);
 
 document
   .getElementById("settingsButton")
@@ -53,7 +60,7 @@ importFile.addEventListener("change", async () => {
   const text = await file.text();
   importFile.value = "";
   const result = await safely(() => backend.importMacros({ text }));
-  if (result.state?.macros.some((macro) => macro.needsCheck)) changeVisibility("macrosMenu");
+  if (result.state?.macros.some((macro) => macro.needsCheck)) showMacros();
   showResult(result);
 });
 
@@ -71,6 +78,7 @@ const keepRunningSetting = document.getElementById("keepRunningSetting");
 const startWithWindowsSetting = document.getElementById(
   "startWithWindowsSetting",
 );
+const checkForUpdatesSetting = document.getElementById("checkForUpdatesSetting");
 const exportFolderText = document.getElementById("exportFolderText");
 const resetExportFolder = document.getElementById("resetExportFolder");
 let exportFolderPath = "";
@@ -91,6 +99,9 @@ keepRunningSetting.addEventListener("change", () =>
 startWithWindowsSetting.addEventListener("change", () =>
   changeSettings({ startWithWindows: startWithWindowsSetting.checked }),
 );
+checkForUpdatesSetting.addEventListener("change", () =>
+  changeSettings({ checkForUpdates: checkForUpdatesSetting.checked }),
+);
 
 document
   .getElementById("exportFolderButton")
@@ -101,10 +112,6 @@ document
     );
     if (path) changeSettings({ exportFolder: path });
   });
-const trayTip = document.getElementById("trayTip");
-document
-  .getElementById("trayTipButton")
-  .addEventListener("click", () => changeSettings({ trayHintShown: true }));
 
 resetExportFolder.addEventListener("click", () =>
   changeSettings({ exportFolder: "" }),
@@ -120,7 +127,7 @@ async function restoreDraft({ macros }) {
   if (!draft) return;
   try {
     const macro = macros.find(({ id }) => id === draft.id);
-    openMacroDialog({ macro, draft, onSaved: () => changeVisibility("macrosMenu") });
+    openMacroDialog({ macro, draft, onSaved: showMacros });
     showToast("Here's the macro you were working on. Your changes were kept.");
   } catch (error) {
     console.error("Couldn't open the unsaved macro:", error);
@@ -154,15 +161,15 @@ function render(state) {
   currentState = state;
   renderMacros(state);
   document.getElementById("macroStatus").textContent = statusText(state);
-  document.getElementById("version").textContent = `EvoKey ${state.version}`;
   macrosOnSetting.checked = !state.settings.paused;
   keepRunningSetting.checked = state.settings.keepRunning;
   startWithWindowsSetting.checked = state.settings.startWithWindows;
+  checkForUpdatesSetting.checked = state.settings.checkForUpdates;
+  renderOpenShortcut(state.settings);
+  renderTips(state);
   exportFolderText.textContent = exportFolderHint(state.settings);
   resetExportFolder.hidden = !state.settings.exportFolder;
   exportFolderPath = state.settings.exportFolderPath;
-  // Only matters when closing the window doesn't quit.
-  trayTip.hidden = state.settings.trayHintShown || !state.settings.keepRunning;
   renderLook(state.settings);
 }
 
