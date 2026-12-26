@@ -1,3 +1,4 @@
+import { comboText } from "../shared/keys.js";
 import { findPlaceholders, replacePlaceholders } from "../shared/placeholders.js";
 import { changeText, formatDate, searchUrl, textsToFill } from "../shared/steps.js";
 import type { Macro, Step } from "../shared/types";
@@ -11,7 +12,7 @@ import {
 	readText,
 	writeText,
 } from "./clipboard";
-import { pressKeys, StepProblem, typeText, useMouse, waitForRelease } from "./input";
+import { isHeld, pressKeys, StepProblem, typeText, useMouse, waitForRelease } from "./input";
 import { openApp, openTarget } from "./open";
 import { runScript } from "./scripts";
 import { runSystemAction } from "./system";
@@ -21,9 +22,11 @@ const STEP_DELAY_MS = 50;
 const WAIT_CHECK_MS = 100;
 // Shortcut presses this soon after a macro starts are still from starting it.
 const STOP_GRACE_MS = 250;
+const KEY_CHECK_MS = 10;
+// While a key is held, Windows repeats it at least this often, even at its slowest setting.
+const LONGEST_REPEAT_MS = 1300;
 
 const notSelected = "No text was selected, or the app didn't let EvoKey copy it.";
-const clipboardBusy = "Another app was using the clipboard, so EvoKey couldn't paste. Try again.";
 
 // What one run of a macro remembers. Macros it runs as a step share it.
 type Run = {
@@ -46,9 +49,12 @@ class StepFailure extends Error {
 }
 
 let findMacro = (_id: string): Macro | undefined => undefined;
+let findStartedBy = (_keys: string[]): Macro | undefined => undefined;
 
-export function findMacrosWith(find: (id: string) => Macro | undefined) {
+// startedBy finds the macro that's on and has these keys as its shortcut.
+export function findMacrosWith(find: typeof findMacro, startedBy: typeof findStartedBy) {
 	findMacro = find;
+	findStartedBy = startedBy;
 }
 
 // Whether running one macro also runs the other, directly or through more macros.
@@ -118,7 +124,15 @@ async function fill(text: string, run: Run, change = (value: string) => value) {
 
 async function enterText(text: string, how: "paste" | "type") {
 	if (how === "type") return typeText(text, () => isStopping);
-	return check(await pasteText(text), clipboardBusy);
+	return pasteText(text);
+}
+
+// The app never gets keys that start a macro. Saving a macro refuses those, but one
+// that was imported can still have them.
+function pressForApp(keys: string[]) {
+	const other = findStartedBy(keys);
+	if (other) throw new StepProblem(`${comboText(keys)} starts "${other.name}", so it can't be pressed here. Pick other keys.`);
+	pressKeys(keys);
 }
 
 async function useScript(step: Extract<Step, { type: "script" | "command" }>, run: Run) {
@@ -175,7 +189,7 @@ async function runSteps(steps: Step[], start: number, end: number, run: Run) {
 async function runStep(step: Exclude<Step, { type: "repeat" }>, run: Run) {
 	switch (step.type) {
 		case "keys":
-			return pressKeys(step.keys);
+			return pressForApp(step.keys);
 		case "text":
 			return enterText(step.fill ? await fill(step.text, run) : step.text, step.how);
 		case "date":
@@ -222,6 +236,8 @@ async function runStep(step: Exclude<Step, { type: "repeat" }>, run: Run) {
 let isRunning = false;
 let isStopping = false;
 let canStopAt = Infinity;
+// The macros running right now, from the first to the innermost.
+let running: string[] = [];
 
 export type RunResult = { id: string; problem: string; isFinished: boolean };
 let reportResult = (_result: RunResult) => {};
@@ -236,9 +252,32 @@ async function waitUnlessStopped(milliseconds: number) {
 	while (!isStopping && Date.now() < end) await Bun.sleep(Math.min(WAIT_CHECK_MS, end - Date.now()));
 }
 
-// Pausing macros also stops one that is running, such as a long wait or a lot of typing.
-export function stopMacro() {
-	if (isRunning) isStopping = true;
+// Stops the macro that's running, such as in a long wait or a repeat without an end.
+// With an id, only if it's that macro or one that runs it.
+export function stopMacro(id?: string) {
+	if (isRunning && (!id || running.includes(id))) isStopping = true;
+}
+
+let heldKey = "";
+let lastPressAt = 0;
+
+async function watchKey(key: string) {
+	heldKey = key;
+	// Without repeats, the key was let go where Windows doesn't tell apps, such as on
+	// the lock screen.
+	while (heldKey === key && isHeld(key) && Date.now() - lastPressAt < LONGEST_REPEAT_MS)
+		await Bun.sleep(KEY_CHECK_MS);
+	if (heldKey === key) heldKey = "";
+}
+
+// Whether Windows is repeating a shortcut because its key is still held down. Only the
+// first press should count, or holding F8 would stop its macro and start it again.
+function isRepeat(trigger: string[]) {
+	const key = trigger.at(-1)!;
+	lastPressAt = Date.now();
+	if (key === heldKey) return true;
+	void watchKey(key);
+	return false;
 }
 
 function describeProblem(error: unknown) {
@@ -251,10 +290,9 @@ function describeProblem(error: unknown) {
 }
 
 export async function runMacro({ id, name, trigger, steps }: Macro) {
-	if (!isWindows) return;
+	if (!isWindows || isRepeat(trigger)) return;
 	// Pressing a shortcut while a macro runs stops it, instead of starting another.
-	// That also stops macros from setting each other off in a loop. While the keys
-	// are still held from starting it, Windows repeats the shortcut, so those don't count.
+	// That also stops macros from setting each other off in a loop.
 	if (isRunning) {
 		if (Date.now() >= canStopAt) stopMacro();
 		return;
@@ -262,6 +300,7 @@ export async function runMacro({ id, name, trigger, steps }: Macro) {
 	isRunning = true;
 	isStopping = false;
 	canStopAt = Infinity;
+	running = [id];
 	try {
 		await waitForRelease(trigger);
 		canStopAt = Date.now() + STOP_GRACE_MS;
@@ -272,7 +311,7 @@ export async function runMacro({ id, name, trigger, steps }: Macro) {
 		const run: Run = {
 			answers: new Map(questions.map((question, index) => [question, answers[index] ?? ""])),
 			result: "",
-			macros: [id],
+			macros: running,
 		};
 		await runSteps(steps, 0, steps.length, run);
 		reportResult({ id, problem: "", isFinished: !isStopping });

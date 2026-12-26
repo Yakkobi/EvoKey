@@ -26,6 +26,8 @@ const draftPath = join(folder, "unsaved-macro.json");
 export const backupFolder = join(folder, "backups");
 const BACKUPS_KEPT = 10;
 const MAX_DRAFT_LENGTH = 500_000;
+const RENAME_ATTEMPTS = 6;
+const RENAME_RETRY_MS = 50;
 
 export type SavedSettings = {
 	paused: boolean;
@@ -55,7 +57,15 @@ const defaultSettings: SavedSettings = {
 function writeJson(path: string, data: unknown) {
 	mkdirSync(folder, { recursive: true });
 	writeFileSync(`${path}.tmp`, JSON.stringify(data, null, 2));
-	renameSync(`${path}.tmp`, path);
+	for (let attempt = 1; ; attempt++) {
+		try {
+			return renameSync(`${path}.tmp`, path);
+		} catch (error) {
+			// Antivirus and backup programs can have the old file open for a moment.
+			if (attempt === RENAME_ATTEMPTS) throw error;
+			Bun.sleepSync(RENAME_RETRY_MS);
+		}
+	}
 }
 
 // Turns untrusted data into a macro, or throws an error the user can read.
@@ -102,7 +112,8 @@ export function isSameCombo(a: string[], b: string[]) {
 
 // Keeps every macro it can read. One it can't read doesn't hide the others.
 export function readMacroFile(text: string) {
-	const data = JSON.parse(text);
+	// Some editors put an invisible mark at the start of a file.
+	const data = JSON.parse(text.replace(/^\uFEFF/, ""));
 	if (!Array.isArray(data?.macros)) throw new Error("No macros in this file.");
 	const macros: Macro[] = [];
 	const problems: string[] = [];
@@ -174,7 +185,12 @@ function backUpMacros() {
 
 export function saveMacros(macros: Macro[]) {
 	backUpMacros();
-	writeJson(macrosPath, { version: FILE_VERSION, macros });
+	try {
+		writeJson(macrosPath, { version: FILE_VERSION, macros });
+	} catch (error) {
+		console.error("Could not save macros.json:", error);
+		throw new Error("EvoKey couldn't save that. Your disk may be full, or another app is using the file. Try again.");
+	}
 }
 
 // Changes in the macro pop-up are kept here until they're saved or thrown away,

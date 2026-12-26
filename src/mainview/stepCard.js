@@ -486,7 +486,7 @@ function commandEditor(step) {
     hint.textContent =
       value === "powershell"
         ? "Runs without a window. You can write a short script here."
-        : "Runs without a window. Lines run one after another.";
+        : "Runs without a window. More than one line works like a batch file.";
   });
   const fields = runFields(step);
   return {

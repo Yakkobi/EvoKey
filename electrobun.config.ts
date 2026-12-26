@@ -4,7 +4,7 @@ export default {
 	app: {
 		name: "EvoKey",
 		identifier: "evokey.app",
-		version: "1.0.1",
+		version: "1.0.2",
 	},
 	runtime: {
 		exitOnLastWindowClosed: false,
@@ -13,6 +13,9 @@ export default {
 		postBuild: "scripts/name-programs.ts",
 	},
 	build: {
+		// Electrobun 1.18.1 comes with Bun 1.3.13, which can crash when Windows calls the app,
+		// such as when a window opens. That's fixed since Bun 1.4.
+		bunVersion: "1.4.2",
 		views: {
 			mainview: {
 				entrypoint: "src/mainview/script.js",

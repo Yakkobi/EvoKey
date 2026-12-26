@@ -1,4 +1,5 @@
 import { ptr } from "bun:ffi";
+import { dirname } from "node:path";
 import { isFullPath } from "../shared/steps.js";
 import type { App } from "../shared/types";
 import { shell32, useCom, wideText } from "./win32";
@@ -12,13 +13,15 @@ const docFiles = /\.(chm|txt|pdf|html?|rtf|md|url)$/i;
 function shellOpen(target: string, parameters = "") {
 	if (!shell32) return false;
 	useCom();
+	// As in File Explorer, a program starts in its own folder. Some can't find their files otherwise.
+	const folder = isFullPath(target) ? dirname(target) : "";
 	const result = Number(
 		shell32.ShellExecuteW(
 			null,
 			null,
 			ptr(wideText(target)),
 			parameters ? ptr(wideText(parameters)) : null,
-			null,
+			folder ? ptr(wideText(folder)) : null,
 			SHOW_NORMAL,
 		),
 	);

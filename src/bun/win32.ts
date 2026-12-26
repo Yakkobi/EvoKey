@@ -81,10 +81,16 @@ export function useCom() {
 	isComReady = true;
 }
 
-// Windows expects text as UTF-16 that ends with a zero.
+const KEPT_TEXTS = 32;
+const keptTexts: Uint16Array[] = [];
+
+// Windows expects text as UTF-16 that ends with a zero. It only gets the address, which
+// doesn't stop memory cleanup from taking the text away first, so the latest ones are kept.
 export function wideText(text: string) {
 	const units = new Uint16Array(text.length + 1);
 	for (let index = 0; index < text.length; index++) units[index] = text.charCodeAt(index);
+	keptTexts.push(units);
+	if (keptTexts.length > KEPT_TEXTS) keptTexts.shift();
 	return units;
 }
 

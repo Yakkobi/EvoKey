@@ -1,5 +1,5 @@
 import { type Pointer, ptr, toArrayBuffer } from "bun:ffi";
-import { pressKeys } from "./input";
+import { pressKeys, StepProblem } from "./input";
 import { kernel32, user32, wideText } from "./win32";
 
 const UNICODE_TEXT = 13;
@@ -162,12 +162,12 @@ export async function copySelection() {
 // something else changed the clipboard in the meantime.
 export async function pasteText(text: string) {
 	const saved = await saveClipboard();
-	if (!(await writeText(text))) return false;
+	if (!(await writeText(text)))
+		throw new StepProblem("Another app was using the clipboard, so EvoKey couldn't paste. Try again.");
 	const ours = clipboardVersion();
 	pressKeys(["Ctrl", "V"]);
 	await Bun.sleep(PASTE_SETTLE_MS);
 	if (clipboardVersion() === ours) await restoreClipboard(saved);
-	return true;
 }
 
 // Returns false if there's no text on the clipboard.

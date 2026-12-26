@@ -1,3 +1,90 @@
+diff --git a/dist/api/bun/core/BrowserView.ts b/dist/api/bun/core/BrowserView.ts
+index 815be82b961fcff5229f9809cfe800be16db65ed..6d4eede82157dfd14d86044c7a64d2da1e452c9d 100644
+--- a/dist/api/bun/core/BrowserView.ts
++++ b/dist/api/bun/core/BrowserView.ts
+@@ -313,6 +313,28 @@ export class BrowserView<T extends RPCWithTransport = RPCWithTransport> {
+ 		electrobunEventEmitter.on(specificName, handler);
+ 	}
+ 
++	unsent: any[] = [];
++
++	// Without a socket, the page is still loading or its window is closing. Running a script
++	// in a page that's closing crashes the app, so this first waits a moment for the page to
++	// open its socket or be removed.
++	async sendUnsent() {
++		const deadline = Date.now() + 200;
++		while (this.unsent.length > 0 && !this.isRemoved) {
++			if (sendMessageToWebviewViaSocket(this.id, this.unsent[0])) {
++				this.unsent.shift();
++			} else if (Date.now() < deadline) {
++				await Bun.sleep(10);
++			} else {
++				try {
++					this.sendMessageToWebviewViaExecute(JSON.stringify(this.unsent.shift()));
++				} catch (error) {
++					console.error("bun: failed to serialize message to webview", error);
++				}
++			}
++		}
++	}
++
+ 	createTransport = () => {
+ 		const that = this;
+ 
+@@ -321,16 +343,11 @@ export class BrowserView<T extends RPCWithTransport = RPCWithTransport> {
+ 				if (!that.ptr || that.isRemoved) {
+ 					return;
+ 				}
+-				const sentOverSocket = sendMessageToWebviewViaSocket(that.id, message);
+-
+-				if (!sentOverSocket) {
+-					try {
+-						const messageString = JSON.stringify(message);
+-						that.sendMessageToWebviewViaExecute(messageString);
+-					} catch (error) {
+-						console.error("bun: failed to serialize message to webview", error);
+-					}
++				if (that.unsent.length === 0 && sendMessageToWebviewViaSocket(that.id, message)) {
++					return;
+ 				}
++				that.unsent.push(message);
++				if (that.unsent.length === 1) void that.sendUnsent();
+ 			},
+ 			registerHandler(handler: (msg: unknown) => void) {
+ 				if (that.isRemoved) {
+@@ -341,7 +358,9 @@ export class BrowserView<T extends RPCWithTransport = RPCWithTransport> {
+ 		};
+ 	};
+ 
+-	remove() {
++	// A window removes its own views as it closes, on another thread. Doing it from here
++	// as well can crash the app.
++	remove(isWindowClosing = false) {
+ 		if (!this.ptr || this.isRemoved) {
+ 			return;
+ 		}
+@@ -359,7 +378,7 @@ export class BrowserView<T extends RPCWithTransport = RPCWithTransport> {
+     
+     this.rpcHandler = undefined;
+     this.ptr = null;
+-    native!.symbols.webviewRemove(ptr);
++    if (!isWindowClosing) native!.symbols.webviewRemove(ptr);
+ 	}
+ 
+ 	static getById(id: number) {
+diff --git a/dist/api/bun/core/BrowserWindow.ts b/dist/api/bun/core/BrowserWindow.ts
+index c26c2c977ee1fc25a8dc144b85bac8626a45f572..7e6f53bf6db38afd1a782099f2ee1ff331df65d6 100644
+--- a/dist/api/bun/core/BrowserWindow.ts
++++ b/dist/api/bun/core/BrowserWindow.ts
+@@ -81,7 +81,7 @@ electrobunEventEmitter.on("close", (event: { data: { id: number } }) => {
+ 	// Clean up all webviews associated with this window
+ 	for (const view of BrowserView.getAll()) {
+ 		if (view.windowId === windowId) {
+-			view.remove();
++			view.remove(true);
+ 		}
+ 	}
+ 
 diff --git a/dist/api/bun/core/Socket.ts b/dist/api/bun/core/Socket.ts
 index cdaa2bca0fabe577cb667056aa6f8f84211189c2..0f27adc42065821f0f8be78de57bdbab542e8515 100644
 --- a/dist/api/bun/core/Socket.ts
@@ -22,3 +109,137 @@ index cdaa2bca0fabe577cb667056aa6f8f84211189c2..0f27adc42065821f0f8be78de57bdbab
  						const webviewIdString = url.searchParams.get("webviewId");
  						if (!webviewIdString) {
  							return new Response("Missing webviewId", { status: 400 });
+diff --git a/dist/api/bun/proc/native.ts b/dist/api/bun/proc/native.ts
+index f0f6c2532ba2eb467ec1d452a25c835b6db72661..a1ecf45d6db1e68a42f8e0b650a208e7d73d832c 100644
+--- a/dist/api/bun/proc/native.ts
++++ b/dist/api/bun/proc/native.ts
+@@ -1646,7 +1646,8 @@ window.__electrobunBunBridge = window.__electrobunBunBridge || window.webkit?.me
+ 				allowsMultipleSelection ? 1 : 0,
+ 			);
+ 
+-			return filePath.toString();
++			// Since Bun 1.4, this is null when the dialog is cancelled.
++			return filePath?.toString() ?? "";
+ 		},
+ 		showMessageBox: (params: {
+ 			type?: string;
+@@ -2046,7 +2047,7 @@ const getMimeType = new JSCallback(
+ 		return toCString(mimeType.split(";")[0]!);
+ 	},
+ 	{
+-		args: [FFIType.cstring],
++		args: [FFIType.ptr],
+ 		returns: FFIType.cstring,
+ 		// threadsafe: true
+ 	},
+@@ -2079,7 +2080,7 @@ if (native) {
+ 			const event = handler({ url });
+ 			electrobunEventEmitter.emitEvent(event);
+ 		},
+-		{ args: [FFIType.cstring], returns: "void", threadsafe: true },
++		{ args: [FFIType.ptr], returns: "void", threadsafe: true },
+ 	);
+ 	if (process.platform === "darwin") {
+ 		native_.symbols.setURLOpenHandler(urlOpenCallback);
+@@ -2115,7 +2116,7 @@ if (native) {
+ 			const handler = globalShortcutHandlers.get(accelerator);
+ 			if (handler) handler();
+ 		},
+-		{ args: [FFIType.cstring], returns: "void", threadsafe: true },
++		{ args: [FFIType.ptr], returns: "void", threadsafe: true },
+ 	);
+ 	native_.symbols.setGlobalShortcutCallback(globalShortcutCallback);
+ }
+@@ -2396,7 +2397,7 @@ const webviewDecideNavigation = new JSCallback(
+ 		return true;
+ 	},
+ 	{
+-		args: [FFIType.u32, FFIType.cstring],
++		args: [FFIType.u32, FFIType.ptr],
+ 		returns: FFIType.u32,
+ 		threadsafe: true,
+ 	},
+@@ -2519,7 +2520,7 @@ const webviewEventJSCallback = new JSCallback(
+ 		webviewEventHandler(id, eventName, detail);
+ 	},
+ 	{
+-		args: [FFIType.u32, FFIType.cstring, FFIType.cstring],
++		args: [FFIType.u32, FFIType.ptr, FFIType.ptr],
+ 		returns: FFIType.void,
+ 		threadsafe: true,
+ 	},
+@@ -2548,7 +2549,7 @@ const bunBridgePostmessageHandler = new JSCallback(
+ 		}
+ 	},
+ 	{
+-		args: [FFIType.u32, FFIType.cstring],
++		args: [FFIType.u32, FFIType.ptr],
+ 		returns: FFIType.void,
+ 		threadsafe: true,
+ 	},
+@@ -2582,7 +2583,7 @@ const eventBridgeHandler = new JSCallback(
+ 		}
+ 	},
+ 	{
+-		args: [FFIType.u32, FFIType.cstring],
++		args: [FFIType.u32, FFIType.ptr],
+ 		returns: FFIType.void,
+ 		threadsafe: true,
+ 	},
+@@ -2654,7 +2655,7 @@ const internalBridgeHandler = new JSCallback(
+ 		}
+ 	},
+ 	{
+-		args: [FFIType.u32, FFIType.cstring],
++		args: [FFIType.u32, FFIType.ptr],
+ 		returns: FFIType.void,
+ 		threadsafe: true,
+ 	},
+@@ -2680,7 +2681,7 @@ const trayItemHandler = new JSCallback(
+ 		electrobunEventEmitter.emitEvent(event, id);
+ 	},
+ 	{
+-		args: [FFIType.u32, FFIType.cstring],
++		args: [FFIType.u32, FFIType.ptr],
+ 		returns: FFIType.void,
+ 		threadsafe: true,
+ 	},
+@@ -2703,7 +2704,7 @@ const applicationMenuHandler = new JSCallback(
+ 		electrobunEventEmitter.emitEvent(event);
+ 	},
+ 	{
+-		args: [FFIType.u32, FFIType.cstring],
++		args: [FFIType.u32, FFIType.ptr],
+ 		returns: FFIType.void,
+ 		threadsafe: true,
+ 	},
+@@ -2724,7 +2725,7 @@ const contextMenuHandler = new JSCallback(
+ 		electrobunEventEmitter.emitEvent(event);
+ 	},
+ 	{
+-		args: [FFIType.u32, FFIType.cstring],
++		args: [FFIType.u32, FFIType.ptr],
+ 		returns: FFIType.void,
+ 		threadsafe: true,
+ 	},
+@@ -2732,6 +2733,11 @@ const contextMenuHandler = new JSCallback(
+ 
+ // Note: When passed over FFI JS will GC the buffer/pointer. Make sure to use strdup() or something
+ // on the c side to duplicate the string so objc/c++ gc can own it
++// Only a text's address is passed on, which doesn't stop memory cleanup from taking the
++// text away before it's read. Keeping the latest ones does.
++const KEPT_TEXTS = 256;
++const keptTexts: Buffer[] = [];
++
+ export function toCString(
+ 	jsString: string,
+ 	addNullTerminator: boolean = true,
+@@ -2742,6 +2748,8 @@ export function toCString(
+ 		appendWith = "\0";
+ 	}
+ 	const buff = Buffer.from(jsString + appendWith, "utf8");
++	keptTexts.push(buff);
++	if (keptTexts.length > KEPT_TEXTS) keptTexts.shift();
+ 
+ 	// @ts-ignore - This is valid in Bun
+ 	return ptr(buff);

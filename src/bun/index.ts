@@ -102,7 +102,10 @@ whenMacroEnds(({ id, problem, isFinished }) => {
 	sendState();
 });
 
-findMacrosWith((id) => macros.find((macro) => macro.id === id));
+findMacrosWith(
+	(id) => macros.find((macro) => macro.id === id),
+	(keys) => macros.find((macro) => macro.enabled && isSameCombo(macro.trigger, keys)),
+);
 
 refresh();
 if (flag !== HIDDEN_FLAG) showWindow();
@@ -135,7 +138,8 @@ function getState(): AppState {
 function refresh() {
 	if (settings.paused || isEditing || isInDialog) stopTriggers();
 	else takenIds = startTriggers(macros);
-	if (settings.paused) stopMacro();
+	// Without its shortcut, nothing else could stop a macro that repeats without an end.
+	if (settings.paused || isEditing) stopMacro();
 	setAskZoom(cleanZoom(settings.zoom));
 
 	tray.setTitle(settings.paused ? "EvoKey (paused)" : "EvoKey");
@@ -209,6 +213,7 @@ function saveMacro(data: unknown) {
 function setMacroEnabled(id: string, enabled: boolean) {
 	if (!macros.some((macro) => macro.id === id)) throw new Error("That macro isn't there anymore.");
 	setMacros(macros.map((macro) => (macro.id === id ? { ...macro, enabled, needsCheck: undefined } : macro)));
+	if (!enabled) stopMacro(id);
 }
 
 function turnOnImported() {
@@ -222,6 +227,7 @@ function deleteMacro(id: string) {
 	lastDeleted = { macro: macros[index]!, index };
 	problems.delete(id);
 	setMacros(macros.filter((macro) => macro.id !== id));
+	stopMacro(id);
 }
 
 // Puts the last deleted macro back where it was.

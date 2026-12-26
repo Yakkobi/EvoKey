@@ -135,6 +135,10 @@ function heldCodes(names: string[]) {
 	return codes.filter((code) => user32!.GetAsyncKeyState(code) < 0);
 }
 
+export function isHeld(name: string) {
+	return user32 !== null && heldCodes([name]).length > 0;
+}
+
 // Keys still held from the shortcut would mix with the macro's keys.
 export async function waitForRelease(trigger: string[]) {
 	if (!user32) return;

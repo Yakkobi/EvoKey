@@ -12,6 +12,10 @@
 - **Older command-line programs:** a few print accents in an old format, so those letters can come out wrong when
   EvoKey pastes what they print.
 - **Keyboard layouts:** symbol keys are labeled as on a US keyboard.
+- **The AltGr key:** on keyboards that have it, Windows treats AltGr as Ctrl + Alt. If you type a symbol with AltGr + E,
+  for example, a macro on `Ctrl + Alt + E` goes off instead. Pick a letter you don't use with AltGr.
+- **Missing tray icon:** if Windows Explorer crashes or restarts, EvoKey's icon can disappear from the system tray. Your
+  macros keep working, and you can open EvoKey from the Start menu. Restarting EvoKey brings the icon back.
 - **Wikipedia searches** use the English Wikipedia.
 
 Found something else? Please [open an issue](https://github.com/Yakkobi/EvoKey/issues). Say what the macro does, which

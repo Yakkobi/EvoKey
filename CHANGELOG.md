@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.0.2 (December 26, 2026)
+
+Fixes from a full check of the app.
+
+- **EvoKey could close by itself.** Now and then, opening or closing one of its windows crashed it, and shortcuts did
+  nothing until it was started again. The causes were in Bun and Electrobun, which EvoKey is built with. It now uses a
+  newer Bun and a patched Electrobun.
+- **Lighter.** The newer Bun cuts the memory EvoKey itself uses to about a third.
+- Holding down a shortcut like F8 runs its macro once. Before, holding it for half a second could stop the macro or run
+  it again.
+- Turning off or deleting a macro stops it if it's running, and so does opening the macro editor. Before, a macro that
+  repeats until you stop it kept going, and its shortcut couldn't stop it anymore.
+- **Run a command** with several lines in Command Prompt works like a batch file, so variables, `if` and comments do what
+  you'd expect. In a loop, write `%%i` instead of `%i`.
+- Programs start in their own folder, as they do from File Explorer. Some couldn't find their files before.
+- If an imported macro presses another macro's shortcut, its card says so. Before, the macro just stopped.
+- Saving works when an antivirus or backup app has the file open for a moment, and says so in plain words if it can't.
+- In a narrow window or at a large zoom, macro names no longer break in the middle of a word.
+
 ## 1.0.1 (December 22, 2026)
 
 Safety improvements.

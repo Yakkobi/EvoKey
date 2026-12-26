@@ -60,7 +60,8 @@ The app probably wasn't ready yet. Add a **Wait** step of a second or two betwee
 
 ## How do I stop a macro?
 
-Press its shortcut again while it runs. Pausing your macros stops it too. A script it's waiting for is stopped as well,
+Press its shortcut again while it runs. Pausing your macros, turning that macro off, deleting it or opening the macro
+editor stops it too. A script it's waiting for is stopped as well,
 but one it didn't wait for keeps running.
 
 ## Does EvoKey replace what I copied?

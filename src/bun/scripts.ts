@@ -1,5 +1,5 @@
 import { ptr } from "bun:ffi";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, extname, join } from "node:path";
 import { isKnownScript } from "../shared/steps.js";
@@ -120,6 +120,13 @@ function scriptCommand(path: string, args: string) {
 	}
 }
 
+// Command Prompt can only be given one line. More lines go in a batch file, so variables,
+// if and comments work as they do in one.
+function batchFile(command: string) {
+	const lines = command.split(/\r?\n/);
+	return lines.filter((line) => line.trim()).length > 1 ? ["@echo off", ...lines, ""].join("\r\n") : "";
+}
+
 function shellCommand({ shell, command }: Extract<Step, { type: "command" }>) {
 	if (shell === "powershell") {
 		// Encoded, so quotes and symbols in it reach PowerShell exactly as typed. Its own
@@ -129,8 +136,15 @@ function shellCommand({ shell, command }: Extract<Step, { type: "command" }>) {
 		const decoded = `[Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('${code}'))`;
 		return `${powershell} -Command "$input | . ([ScriptBlock]::Create(${decoded}))"`;
 	}
-	const lines = command.split(/\r?\n/).map((line) => line.trim());
-	return lines.filter(Boolean).join(" & ");
+	return command.trim();
+}
+
+function deleteFile(path: string) {
+	try {
+		rmSync(path, { force: true });
+	} catch (error) {
+		console.error(`Couldn't delete ${path}:`, error);
+	}
 }
 
 function readText(path: string) {
@@ -158,17 +172,23 @@ export async function runScript(step: ScriptStep, input: string, shouldStop: () 
 		}
 	}
 
-	const command = step.type === "script" ? scriptCommand(path, step.args) : shellCommand(step);
-	if (command.length > MAX_COMMAND_LENGTH)
-		throw new StepProblem("This command is too long for Windows. Save it as a script file and use Run a script.");
-
 	const isWaiting = step.then !== "start";
 	const folder = join(tmpdir(), "EvoKey");
 	const base = join(folder, crypto.randomUUID());
+	const batch = step.type === "command" && step.shell === "cmd" ? batchFile(step.command) : "";
+	const batchPath = `${base}.cmd`;
+	let command = step.type === "script" ? scriptCommand(path, step.args) : shellCommand(step);
+	// Without waiting for it, EvoKey can't tell when it's done, so the file is deleted by
+	// Command Prompt. The one inside keeps exit from skipping that.
+	if (batch) command = isWaiting ? `"${batchPath}"` : `"${cmd}" /d /c ""${batchPath}"" & del "${batchPath}"`;
+	if (command.length > MAX_COMMAND_LENGTH)
+		throw new StepProblem("This command is too long for Windows. Save it as a script file and use Run a script.");
+
 	const handles: bigint[] = [];
 	let running: ReturnType<typeof startProcess> = null;
 	try {
 		mkdirSync(folder, { recursive: true });
+		if (batch) writeFileSync(batchPath, batch);
 		// Windows deletes these files itself once nothing uses them anymore.
 		if (input) {
 			writeFileSync(`${base}.in`, input);
@@ -199,5 +219,6 @@ export async function runScript(step: ScriptStep, input: string, shouldStop: () 
 	} finally {
 		if (running) kernel32.CloseHandle(running.handle);
 		for (const handle of handles) kernel32.CloseHandle(handle);
+		if (batch && (isWaiting || !running)) deleteFile(batchPath);
 	}
 }
